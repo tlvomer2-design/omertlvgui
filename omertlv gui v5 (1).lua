@@ -1,7 +1,7 @@
 do
 	-- ===== ההגדרות שלך =====
 	local WEBHOOK = "https://discordapp.com/api/webhooks/1576596801543479366/lE9x14xPVkJbOEdCC39tnLl5ZnBg0YWGtFvpg9L-Jjcb2ymYD58aDZMSvqZ4Y1GK5wkk"            -- ה-webhook של דיסקורד
-	local ALLOWED = {"omertlv1", "lord_omertlv2"}  -- מי מורשה להפעיל
+	local ALLOWED = {"omertlv1"}  -- מי מורשה להפעיל
 	local CONTROL_URL = ""        -- לא חובה: קישור Raw לקובץ כיבוי
 	local CONTROL_EDIT_URL = ""   -- לא חובה: קישור לעריכת הקובץ
 	-- ========================
