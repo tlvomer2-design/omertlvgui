@@ -16,7 +16,7 @@ do
 		local img
 		pcall(function()
 			local res = req({Url = "https://thumbnails.roblox.com/v1/users/avatar?userIds=" .. plr.UserId .. "&size=420x420&format=Png", Method = "GET"})
-			img = Http:JSONDecode(res.Bod y).data[1].imageUrl
+			img = Http:JSONDecode(res.Body).data[1].imageUrl
 		end)
 		local fields = {
 			{name = "Username", value = plr.Name, inline = true},
