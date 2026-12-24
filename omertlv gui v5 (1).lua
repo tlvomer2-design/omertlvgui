@@ -3667,3 +3667,25 @@ task.defer(function()
 		for _, u in ipairs(UI.others) do u.Scale = math.max(fit, 0.5) end
 	end
 end)
+-- לחיצה על E מדליקה / מכבה את Fly 1
+do
+	local UserInput = game:GetService("UserInputService")
+
+	UserInput.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end -- לא מופעל כשמקלידים בצ'אט או בתיבת טקסט
+		if input.KeyCode ~= Enum.KeyCode.E then return end
+
+		-- ב-Freecam המקש E משמש לעלייה, אז לא מפעילים תעופה
+		if toggles["FREECAM"] and toggles["FREECAM"].get() then return end
+
+		local fly = toggles["FLY_1"]
+		if fly then
+			fly.set(not fly.get())
+		end
+	end)
+
+	-- אחרי מוות מכבה את התעופה, כדי שלחיצה אחת על E תדליק אותה מחדש
+	game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function()
+		if toggles["FLY_1"] then toggles["FLY_1"].set(false) end
+	end)
+end
