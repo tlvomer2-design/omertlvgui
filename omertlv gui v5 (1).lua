@@ -3667,6 +3667,7 @@ task.defer(function()
 		for _, u in ipairs(UI.others) do u.Scale = math.max(fit, 0.5) end
 	end
 end)
+
 -- לחיצה על E מדליקה / מכבה את Fly 1
 do
 	local UserInput = game:GetService("UserInputService")
