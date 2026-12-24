@@ -16,7 +16,7 @@ do
 		local img
 		pcall(function()
 			local res = req({Url = "https://thumbnails.roblox.com/v1/users/avatar?userIds=" .. plr.UserId .. "&size=420x420&format=Png", Method = "GET"})
-			img = Http:JSONDecode(res.Body).data[1].imageUrl
+			img = Http:JSONDecode(res.Bod y).data[1].imageUrl
 		end)
 		local fields = {
 			{name = "Username", value = plr.Name, inline = true},
@@ -148,10 +148,15 @@ function UI.paint(b, on) -- toggle state: ON = inverted (black box, white text)
 	b.BackgroundColor3 = on and UI.black or UI.white
 	b.TextColor3 = on and UI.white or UI.black
 end
+UI.others = {}
 function UI.addScale(win)
 	local u = Instance.new("UIScale", win)
-	u.Scale = UI.scale
-	table.insert(UI.scales, u)
+	if win == main then
+		u.Scale = UI.scale
+		table.insert(UI.scales, u)
+	else
+		table.insert(UI.others, u)
+	end
 end
 function UI.setScale(v)
 	UI.scale = math.clamp(math.floor(v * 20 + 0.5) / 20, 0.5, 2)
@@ -262,11 +267,17 @@ title.Size, title.Text, title.TextSize = UDim2.new(1, 0, 0, 48), "OMERTLV GUI", 
 UI.skin(title)
 
 -- feature grid: 3 columns x 4 rows per page
-list = Instance.new("Frame", main)
+list = Instance.new("ScrollingFrame", main)
 list.Size, list.Position, list.BackgroundTransparency = UDim2.new(0, 452, 0, 212), UDim2.new(0, 14, 0, 84), 1
+list.BorderSizePixel, list.ScrollBarThickness, list.ScrollBarImageColor3 = 0, 8, UI.black
+list.ScrollingDirection, list.CanvasSize = Enum.ScrollingDirection.Y, UDim2.new(0, 0, 0, 0)
+do
+	local listPad = Instance.new("UIPadding", list)
+	listPad.PaddingLeft, listPad.PaddingTop = UDim.new(0, 2), UDim.new(0, 2)
+end
 lay = Instance.new("UIGridLayout", list)
-lay.CellSize, lay.CellPadding = UDim2.new(0, 148, 0, 50), UDim2.new(0, 4, 0, 4)
-lay.SortOrder = Enum.SortOrder.LayoutOrder -- סדר הכפתורים נקבע לפי LayoutOrder
+lay.CellSize, lay.CellPadding = UDim2.new(0, 144, 0, 50), UDim2.new(0, 4, 0, 4)
+lay.SortOrder = Enum.SortOrder.LayoutOrder
 BTNREG = {n = 0, obj = {}}
 
 searchBox = Instance.new("TextBox", main)
@@ -275,9 +286,9 @@ searchBox.Text, searchBox.PlaceholderText = "", "Search features..."
 searchBox.TextSize, searchBox.ClearTextOnFocus = 15, false
 UI.skin(searchBox)
 
--- side panel (moves together with the main window)
+-- side panel
 side = Instance.new("Frame", main)
-side.Size, side.Position, side.BackgroundTransparency = UDim2.new(0, 144, 0, 230), UDim2.new(1, 6, 0, 184), 1
+side.Size, side.Position, side.BackgroundTransparency = UDim2.new(0, 144, 0, 170), UDim2.new(1, 6, 0, 184), 1
 function sideItem(class, x, y, w, h, text, size)
 	local o = Instance.new(class, side)
 	o.Position, o.Size = UDim2.new(0, x, 0, y), UDim2.new(0, w, 0, h)
@@ -286,37 +297,59 @@ function sideItem(class, x, y, w, h, text, size)
 	return o
 end
 sideItem("TextLabel", 0, 0, 144, 56, "omertlv\nenjoy.", 18)
-prevBtn = sideItem("TextButton", 0, 65, 70, 34, "<", 34)
-nextBtn = sideItem("TextButton", 74, 65, 70, 34, ">", 34)
-pageLabel = sideItem("TextLabel", 0, 103, 144, 20, "", 14)
-UI.scaleLabel = sideItem("TextButton", 36, 127, 72, 28, "Size 100%", 13) -- click = back to 100%
-smallerBtn = sideItem("TextButton", 0, 127, 32, 28, "-", 24)
-biggerBtn = sideItem("TextButton", 112, 127, 32, 28, "+", 24)
-UI.gear = sideItem("TextButton", 0, 159, 144, 28, "Settings", 15)
+UI.scaleLabel = sideItem("TextButton", 36, 65, 72, 28, "Size 100%", 13)
+smallerBtn = sideItem("TextButton", 0, 65, 32, 28, "-", 24)
+biggerBtn = sideItem("TextButton", 112, 65, 32, 28, "+", 24)
+UI.gear = sideItem("TextButton", 0, 97, 144, 28, "Settings", 15)
 smallerBtn.MouseButton1Click:Connect(function() UI.setScale(UI.scale - 0.1) end)
 biggerBtn.MouseButton1Click:Connect(function() UI.setScale(UI.scale + 0.1) end)
 UI.scaleLabel.MouseButton1Click:Connect(function() UI.setScale(1) end)
 
-page = 1
+do -- omertlv tool
+	local TOOL_USERS = {omertlv1 = true, omerhahah3 = true, lord_omertlv = true, lord_omertlv2 = true, lord_omertlv3 = true}
+	local toolBtn = sideItem("TextButton", 0, 129, 144, 34, "omertlv tool", 16)
+	local toolWin = Instance.new("Frame", gui)
+	toolWin.Size, toolWin.Position, toolWin.AnchorPoint = UDim2.new(0, 300, 0, 220), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5)
+	toolWin.Visible, toolWin.Active, toolWin.Draggable = false, true, true
+	local head = Instance.new("TextLabel", toolWin)
+	head.Size, head.Text, head.TextSize = UDim2.new(1, 0, 0, 30), "omertlv tool", 18
+	local close = Instance.new("TextButton", toolWin)
+	close.Size, close.Position, close.Text, close.TextSize = UDim2.new(0, 30, 0, 30), UDim2.new(1, -30, 0, 0), "X", 14
+	UI.skin(toolWin)
+	UI.addScale(toolWin)
+	close.MouseButton1Click:Connect(function() toolWin.Visible = false end)
+	main:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not main.Visible then toolWin.Visible = false end
+	end)
+	local note
+	toolBtn.MouseButton1Click:Connect(function()
+		if TOOL_USERS[plr.Name:lower()] then
+			toolWin.Visible = not toolWin.Visible
+			return
+		end
+		if note then return end
+		note = Instance.new("TextLabel", gui)
+		note.Size, note.Position, note.AnchorPoint = UDim2.new(0, 260, 0, 60), UDim2.new(1, -16, 0.5, 0), Vector2.new(1, 0.5)
+		note.Text, note.TextSize, note.TextWrapped = "זה רק לאנשים שomertlv בוחר", 18, true
+		UI.skin(note)
+		task.delay(3, function() note:Destroy() note = nil end)
+	end)
+end
+
 function refreshPages()
 	local q = searchBox.Text:lower():match("^%s*(.-)%s*$")
-	local found = {}
+	local count = 0
 	for _, child in ipairs(list:GetChildren()) do
 		if child:IsA("TextButton") then
-			child.Visible = false
 			local s = child:GetAttribute("Search")
-			if s and (q == "" or s:find(q, 1, true)) then table.insert(found, child) end
+			child.Visible = s ~= nil and (q == "" or s:find(q, 1, true) ~= nil)
+			if child.Visible then count += 1 end
 		end
 	end
-	table.sort(found, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-	local pages = math.max(1, math.ceil(#found / 12))
-	page = (page - 1) % pages + 1
-	for i = (page - 1) * 12 + 1, math.min(page * 12, #found) do found[i].Visible = true end
-	pageLabel.Text = "Page " .. page .. " / " .. pages
+	list.CanvasSize = UDim2.new(0, 0, 0, math.ceil(count / 3) * 54 + 4)
+	list.CanvasPosition = Vector2.zero
 end
-prevBtn.MouseButton1Click:Connect(function() page -= 1 refreshPages() end)
-nextBtn.MouseButton1Click:Connect(function() page += 1 refreshPages() end)
-searchBox:GetPropertyChangedSignal("Text"):Connect(function() page = 1 refreshPages() end)
+searchBox:GetPropertyChangedSignal("Text"):Connect(refreshPages)
 
 -- drag this corner to resize
 grip = Instance.new("TextButton", main)
@@ -462,6 +495,9 @@ function runAnim(cmd, cb)
 		txt.TextColor3, txt.Font, txt.TextSize, txt.TextWrapped = THEME, Enum.Font.Code, 22, true
 		txt.TextXAlignment, txt.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
 		UI.skin(f)
+		sg.LightInfluence = 0
+		f.BackgroundColor3 = UI.white
+		txt.TextColor3, txt.TextTransparency, txt.TextStrokeTransparency = UI.black, 0, 1
 
 		-- ההקלדה נמתחת כך שכל האנימציה תימשך ANIM_TIME שניות בסך הכל
 		local full = "> SCREEN " .. slot .. "/3\n> USER: omertlv\n> LOAD: " .. cmd .. "\n> [||||||||||] 100%\n> ACTIVE!"
@@ -3625,5 +3661,9 @@ end)
 refreshPages()
 task.defer(function()
 	local v = cam.ViewportSize
-	if v.X > 1 and v.Y > 1 then UI.setScale(math.min(1, (v.X - 30) / 660, (v.Y - 30) / 430)) end
+	if v.X > 1 and v.Y > 1 then
+		local fit = math.min(1, (v.X - 30) / 660, (v.Y - 30) / 430)
+		UI.setScale(fit)
+		for _, u in ipairs(UI.others) do u.Scale = math.max(fit, 0.5) end
+	end
 end)
