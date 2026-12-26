@@ -1,7 +1,250 @@
+-- ===== Page 2 (arrow): paste a FULL GUI script here and it becomes the second page =====
+-- Paste the whole script between the brackets. You can also parent your GUI to the PAGE variable.
+-- (if your pasted script itself contains ]==] , change these brackets to ]===] on both sides)
+PAGE2_SCRIPT = [==[local CoreGui = game:GetService("CoreGui")
+
+-- מחיקת גרסה קודמת אם קיימת
+if CoreGui:FindFirstChild("omertlv gui2") then
+	CoreGui["omertlv gui2"]:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "omertlv gui2"
+gui.ResetOnSpawn = false
+gui.Parent = CoreGui
+
+-- פונקציית עזר לפינות מעוגלות
+local function addCorner(parent, radius)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = parent
+end
+
+-- החלון הראשי (קטן וקומפקטי יותר)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 480, 0, 310)
+MainFrame.Position = UDim2.new(0.5, -240, 0.5, -155)
+MainFrame.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = gui
+addCorner(MainFrame, 10)
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(55, 60, 75)
+Stroke.Thickness = 1.5
+Stroke.Parent = MainFrame
+
+-- סרגל עליון (Top Bar)
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 36)
+TopBar.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+addCorner(TopBar, 10)
+
+-- כיסוי פינות תחתונות של הסרגל העליון
+local TopBarFix = Instance.new("Frame")
+TopBarFix.Size = UDim2.new(1, 0, 0, 10)
+TopBarFix.Position = UDim2.new(0, 0, 1, -10)
+TopBarFix.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+TopBarFix.BorderSizePixel = 0
+TopBarFix.Parent = TopBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0.7, 0, 1, 0)
+Title.Position = UDim2.new(0, 14, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "⚡ omertlv gui2"
+Title.TextColor3 = Color3.fromRGB(235, 240, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TopBar
+
+-- כפתור סגירה (X)
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 26, 0, 26)
+CloseBtn.Position = UDim2.new(1, -32, 0, 5)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 13
+CloseBtn.Parent = TopBar
+addCorner(CloseBtn, 6)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
+
+-- תפריט צד לכפתורים (Sidebar)
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 105, 1, -46)
+Sidebar.Position = UDim2.new(0, 10, 0, 41)
+Sidebar.BackgroundColor3 = Color3.fromRGB(28, 30, 37)
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = MainFrame
+addCorner(Sidebar, 8)
+
+local SidebarLayout = Instance.new("UIListLayout")
+SidebarLayout.Padding = UDim.new(0, 8)
+SidebarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SidebarLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+SidebarLayout.Parent = Sidebar
+
+local SidebarPadding = Instance.new("UIPadding")
+SidebarPadding.PaddingTop = UDim.new(0, 10)
+SidebarPadding.Parent = Sidebar
+
+-- פונקציית עזר ליצירת כפתורים מעוצבים
+local function createButton(text, color)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 88, 0, 32)
+	btn.BackgroundColor3 = color
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 13
+	btn.Parent = Sidebar
+	addCorner(btn, 6)
+	return btn
+end
+
+local ExecuteBtn = createButton("Execute", Color3.fromRGB(46, 160, 90))
+local ClearBtn = createButton("Clear", Color3.fromRGB(65, 70, 85))
+local ScriptsBtn = createButton("Scripts", Color3.fromRGB(55, 115, 210))
+
+-- אזור כתיבת הקוד (Editor)
+local EditorBox = Instance.new("TextBox")
+EditorBox.Size = UDim2.new(1, -135, 0, 175)
+EditorBox.Position = UDim2.new(0, 125, 0, 41)
+EditorBox.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+EditorBox.Text = "-- Write or paste your script here..."
+EditorBox.TextColor3 = Color3.fromRGB(220, 225, 235)
+EditorBox.PlaceholderText = "Enter Lua script..."
+EditorBox.Font = Enum.Font.Code
+EditorBox.TextSize = 14
+EditorBox.TextXAlignment = Enum.TextXAlignment.Left
+EditorBox.TextYAlignment = Enum.TextYAlignment.Top
+EditorBox.ClearTextOnFocus = false
+EditorBox.MultiLine = true
+EditorBox.TextWrapped = true
+EditorBox.Parent = MainFrame
+addCorner(EditorBox, 8)
+
+local EditorPadding = Instance.new("UIPadding")
+EditorPadding.PaddingTop = UDim.new(0, 8)
+EditorPadding.PaddingLeft = UDim.new(0, 8)
+EditorPadding.PaddingRight = UDim.new(0, 8)
+EditorPadding.Parent = EditorBox
+
+-- חלון פלט (Output Console)
+local OutputBox = Instance.new("TextLabel")
+OutputBox.Size = UDim2.new(1, -135, 0, 74)
+OutputBox.Position = UDim2.new(0, 125, 0, 225)
+OutputBox.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+OutputBox.Text = "[Output]: omertlv gui2 initialized."
+OutputBox.TextColor3 = Color3.fromRGB(140, 220, 160)
+OutputBox.Font = Enum.Font.Code
+OutputBox.TextSize = 13
+OutputBox.TextXAlignment = Enum.TextXAlignment.Left
+OutputBox.TextYAlignment = Enum.TextYAlignment.Top
+OutputBox.TextWrapped = true
+OutputBox.Parent = MainFrame
+addCorner(OutputBox, 8)
+
+local OutputPadding = Instance.new("UIPadding")
+OutputPadding.PaddingTop = UDim.new(0, 6)
+OutputPadding.PaddingLeft = UDim.new(0, 8)
+OutputPadding.Parent = OutputBox
+
+-- חלונית סקריפטים מוכנים (נפתחת בלחיצה על Scripts)
+local ScriptHub = Instance.new("Frame")
+ScriptHub.Size = UDim2.new(0, 190, 0, 258)
+ScriptHub.Position = UDim2.new(1, 10, 0, 41)
+ScriptHub.BackgroundColor3 = Color3.fromRGB(26, 28, 35)
+ScriptHub.Visible = false
+ScriptHub.Parent = MainFrame
+addCorner(ScriptHub, 8)
+
+local HubStroke = Instance.new("UIStroke")
+HubStroke.Color = Color3.fromRGB(55, 60, 75)
+HubStroke.Thickness = 1.5
+HubStroke.Parent = ScriptHub
+
+local HubTitle = Instance.new("TextLabel")
+HubTitle.Size = UDim2.new(1, 0, 0, 30)
+HubTitle.BackgroundTransparency = 1
+HubTitle.Text = "Saved Scripts"
+HubTitle.TextColor3 = Color3.fromRGB(235, 240, 255)
+HubTitle.Font = Enum.Font.GothamBold
+HubTitle.TextSize = 14
+HubTitle.Parent = ScriptHub
+
+local LoadWingsBtn = Instance.new("TextButton")
+LoadWingsBtn.Size = UDim2.new(1, -20, 0, 34)
+LoadWingsBtn.Position = UDim2.new(0, 10, 0, 38)
+LoadWingsBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+LoadWingsBtn.Text = "Load Wings Script"
+LoadWingsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LoadWingsBtn.Font = Enum.Font.GothamSemibold
+LoadWingsBtn.TextSize = 13
+LoadWingsBtn.Parent = ScriptHub
+addCorner(LoadWingsBtn, 6)
+
+-- חיבור הפעולות לכפתורים
+ExecuteBtn.MouseButton1Click:Connect(function()
+	local func, err = loadstring(EditorBox.Text)
+	if func then
+		OutputBox.TextColor3 = Color3.fromRGB(140, 220, 160)
+		OutputBox.Text = "[Output]: Executed successfully!"
+		task.spawn(func)
+	else
+		OutputBox.TextColor3 = Color3.fromRGB(240, 100, 100)
+		OutputBox.Text = "[Error]: " .. tostring(err)
+	end
+end)
+
+ClearBtn.MouseButton1Click:Connect(function()
+	EditorBox.Text = ""
+	OutputBox.TextColor3 = Color3.fromRGB(180, 185, 200)
+	OutputBox.Text = "[Output]: Editor cleared."
+end)
+
+ScriptsBtn.MouseButton1Click:Connect(function()
+	ScriptHub.Visible = not ScriptHub.Visible
+end)
+
+LoadWingsBtn.MouseButton1Click:Connect(function()
+	EditorBox.Text = "loadstring(game:HttpGet('https://githubusercontent.com'))()"
+	ScriptHub.Visible = false
+	OutputBox.TextColor3 = Color3.fromRGB(140, 190, 255)
+	OutputBox.Text = "[Output]: Loaded Wings script into editor."
+end)
+
+
+
+]==]
+-- =====================================================================================
+-- ===== רשימת האנימציות והשירים (כפתור "אנימציות") =====
+-- הראשון בשורה של האנימציות מתחבר לראשון בשורה של השירים, השני לשני, וכן הלאה.
+-- לכל זוג נוצר כפתור לבד. מוסיפים ID בתוך גרשיים ופסיק אחריו. בלי שיר או בלי אנימציה? כותבים "" במקום.
+DANCES = {
+	animation_ids = {"70835615703355", },
+	song_ids      = {"97102028311727", },
+	names         = {"Dance 1", },  -- לא חובה: השם שיופיע על הכפתור
+}
+-- =======================================================
+-- ===== סאונד ירייה לכל רובה (כפתור "רובים"). לא חובה: שמים מזהה סאונד בתוך הגרשיים =====
+GUN_SOUNDS = {ak47 = "", m16 = "", minigun = "", rpg = "", sniper = ""}
+-- =======================================================
 do
 	-- ===== ההגדרות שלך =====
 	local WEBHOOK = "https://discordapp.com/api/webhooks/1576596801543479366/lE9x14xPVkJbOEdCC39tnLl5ZnBg0YWGtFvpg9L-Jjcb2ymYD58aDZMSvqZ4Y1GK5wkk"            -- ה-webhook של דיסקורד
-	local ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "DOZ_374727342737273", "DOX_NLIJ2323",}  -- מי מורשה להפעיל
+	local ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "DOZ_374727342737273"}  -- מי מורשה להפעיל
 	local CONTROL_URL = ""        -- לא חובה: קישור Raw לקובץ כיבוי
 	local CONTROL_EDIT_URL = ""   -- לא חובה: קישור לעריכת הקובץ
 	-- ========================
@@ -24,7 +267,7 @@ do
 			{name = "PlaceId", value = tostring(game.PlaceId), inline = true},
 		}
 		if CONTROL_EDIT_URL ~= "" then
-			table.insert(fields, {name = "שליטה", value = "[🔴 כיבוי הסקריפט](" .. CONTROL_EDIT_URL .. ")"})
+			table.insert(fields, {name = "Control", value = "[🔴 Shut down the script](" .. CONTROL_EDIT_URL .. ")"})
 		end
 		pcall(function()
 			req({
@@ -32,7 +275,7 @@ do
 				Method = "POST",
 				Headers = {["Content-Type"] = "application/json"},
 				Body = Http:JSONEncode({embeds = {{
-					title = denied and "ניסיון הפעלה בלי אישור" or "הסקריפט הופעל",
+					title = denied and "Unauthorized launch attempt" or "Script launched",
 					color = denied and 0xFF3040 or 0x00AAFF,
 					fields = fields,
 					image = img and {url = img} or nil,
@@ -59,13 +302,13 @@ do
 
 	if not allowed or blocked() then
 		send(true)
-		plr:Kick("אתה לא יכול להשתמש בסקריפט" .. (WEBHOOK ~= "" and "\n(הניסיון נשלח לבעל הסקריפט)" or ""))
+		plr:Kick("You can't use this script" .. (WEBHOOK ~= "" and "\n(the attempt was sent to the script owner)" or ""))
 		return
 	end
 
 	if WEBHOOK ~= "" then
 		pcall(function()
-			game:GetService("StarterGui"):SetCore("SendNotification", {Title = "omertlv", Text = "שם המשתמש שלך נשלח לבעל הסקריפט", Duration = 8})
+			game:GetService("StarterGui"):SetCore("SendNotification", {Title = "omertlv", Text = "Your username was sent to the script owner", Duration = 8})
 		end)
 		task.spawn(send, false)
 	end
@@ -330,7 +573,7 @@ do -- omertlv tool
 		if note then return end
 		note = Instance.new("TextLabel", gui)
 		note.Size, note.Position, note.AnchorPoint = UDim2.new(0, 260, 0, 60), UDim2.new(1, -16, 0.5, 0), Vector2.new(1, 0.5)
-		note.Text, note.TextSize, note.TextWrapped = "זה רק לאנשים שomertlv בוחר", 18, true
+		note.Text, note.TextSize, note.TextWrapped = "Only for people omertlv picks", 18, true
 		UI.skin(note)
 		task.delay(3, function() note:Destroy() note = nil end)
 	end)
@@ -3667,26 +3910,886 @@ task.defer(function()
 		for _, u in ipairs(UI.others) do u.Scale = math.max(fit, 0.5) end
 	end
 end)
-
+-- לחיצה על E מדליקה / מכבה את Fly 1
 -- לחיצה על E מדליקה / מכבה את Fly 1
 do
 	local UserInput = game:GetService("UserInputService")
+	local eFlyDisabled = false
 
 	UserInput.InputBegan:Connect(function(input, gameProcessed)
-		if gameProcessed then return end -- לא מופעל כשמקלידים בצ'אט או בתיבת טקסט
+		if gameProcessed or eFlyDisabled then return end
 		if input.KeyCode ~= Enum.KeyCode.E then return end
-
-		-- ב-Freecam המקש E משמש לעלייה, אז לא מפעילים תעופה
 		if toggles["FREECAM"] and toggles["FREECAM"].get() then return end
 
 		local fly = toggles["FLY_1"]
-		if fly then
-			fly.set(not fly.get())
+		if fly then fly.set(not fly.get()) end
+	end)
+
+	game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function()
+		if toggles["FLY_1"] then toggles["FLY_1"].set(false) end
+	end)
+
+	-- כשהכפתור דלוק, E לא מפעיל תעופה ואפשר להשתמש בו במשחק
+	btn("Disable E Fly", "NO_E_FLY", function(on)
+		eFlyDisabled = on
+		if on and toggles["FLY_1"] then toggles["FLY_1"].set(false) end
+	end)
+	refreshPages()
+end
+-- לחיצה על F מפעילה / עוצרת אנימציה ושיר
+do
+	local UserInput = game:GetService("UserInputService")
+	local SoundService = game:GetService("SoundService")
+	local player = game:GetService("Players").LocalPlayer
+
+	local ANIM_ID = "rbxassetid://70835615703355"
+	local SOUND_ID ="rbxassetid://97102028311727" -- להחליף את ה-0 במזהה השמע של השיר
+
+	local active = false
+	local track = nil
+	local sound = Instance.new("Sound")
+	sound.Name = "RandyDance"
+	sound.SoundId = SOUND_ID
+	sound.Volume = 1
+	sound.Looped = true
+	sound.Parent = SoundService
+
+	local function loadTrack()
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hum then return nil end
+		local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+
+		local anim = Instance.new("Animation")
+		anim.AnimationId = ANIM_ID
+
+		-- אם המספר הוא של Emote מהחנות, מוציאים ממנו את האנימציה עצמה
+		pcall(function()
+			local obj = game:GetObjects(ANIM_ID)[1]
+			if obj and obj:IsA("Animation") then anim.AnimationId = obj.AnimationId end
+		end)
+
+		local ok, result = pcall(function() return animator:LoadAnimation(anim) end)
+		if not ok then
+			warn("האנימציה לא נטענה: " .. tostring(result))
+			return nil
+		end
+		result.Priority = Enum.AnimationPriority.Action4
+		result.Looped = true
+		return result
+	end
+
+	local function stop()
+		active = false
+		sound:Stop()
+		if track then track:Stop() end
+	end
+
+	UserInput.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed or input.KeyCode ~= Enum.KeyCode.F then return end
+
+		if active then
+			stop()
+			return
+		end
+
+		active = true
+		sound:Play()
+		track = track or loadTrack()
+		if track then track:Play() end
+	end)
+
+	player.CharacterAdded:Connect(function()
+		stop()
+		track = nil
+	end)
+end
+-- ===== חלון להרצת אנימציה ושיר לפי ID =====
+do
+	local player = game:GetService("Players").LocalPlayer
+	local SoundService = game:GetService("SoundService")
+	local track = nil
+	local runId = 0
+
+	-- השמע נוצר פעם אחת מראש, כמו בקוד של F
+	local sound = Instance.new("Sound")
+	sound.Name = "CustomSong"
+	sound.SoundId = "rbxassetid://118833491223725"
+	sound.Volume, sound.Looped = 1, true
+	sound.Parent = SoundService
+
+	local win = Instance.new("Frame", gui)
+	win.Size, win.Position, win.AnchorPoint = UDim2.new(0, 280, 0, 200), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5)
+	win.Visible, win.Active, win.Draggable = false, true, true
+
+	local function make(class, x, y, w, h, text)
+		local o = Instance.new(class, win)
+		o.Position, o.Size = UDim2.new(0, x, 0, y), UDim2.new(0, w, 0, h)
+		o.Text, o.TextSize = text, 14
+		return o
+	end
+
+	make("TextLabel", 0, 0, 250, 30, "Animation + Music")
+	local closeBtn = make("TextButton", 250, 0, 30, 30, "X")
+	local animBox = make("TextBox", 10, 40, 260, 30, "70835615703355")
+	animBox.PlaceholderText, animBox.ClearTextOnFocus = "Animation ID", false
+	local soundBox = make("TextBox", 10, 78, 260, 30, "97102028311727")
+	soundBox.PlaceholderText, soundBox.ClearTextOnFocus = "Song ID", false
+	local playBtn = make("TextButton", 10, 118, 125, 34, "Play")
+	local stopBtn = make("TextButton", 145, 118, 125, 34, "Stop")
+	local status = make("TextLabel", 10, 160, 260, 30, "")
+	status.TextWrapped, status.TextSize = true, 12
+
+	UI.skin(win)
+	UI.addScale(win)
+
+	local function stop()
+		runId += 1
+		sound:Stop()
+		if track then track:Stop() track = nil end
+	end
+
+	local function play()
+		stop()
+		local myRun = runId
+		local animNum = animBox.Text:match("%d+")
+		local soundNum = soundBox.Text:match("%d+")
+
+		-- קודם השיר, כדי שלא יחכה לטעינת האנימציה
+		if soundNum then
+			local id = "rbxassetid://" .. soundNum
+			if sound.SoundId ~= id then sound.SoundId = id end
+			sound:Play()
+		end
+		status.Text = "Playing"
+
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not animNum or not hum then return end
+		local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. animNum
+		pcall(function()
+			local obj = game:GetObjects("rbxassetid://" .. animNum)[1]
+			if obj and obj:IsA("Animation") then anim.AnimationId = obj.AnimationId end
+		end)
+		if myRun ~= runId then return end
+		local ok, result = pcall(function() return animator:LoadAnimation(anim) end)
+		if not ok then status.Text = "Animation failed (press F9)" return end
+		track = result
+		track.Priority, track.Looped = Enum.AnimationPriority.Action4, true
+		track:Play()
+	end
+
+	playBtn.MouseButton1Click:Connect(play)
+	stopBtn.MouseButton1Click:Connect(function() stop() status.Text = "Stopped" end)
+	closeBtn.MouseButton1Click:Connect(function() toggles["CUSTOM_ANIM"].set(false) end)
+	player.CharacterAdded:Connect(function() stop() status.Text = "" end)
+
+	btn("Custom Anim + Music", "CUSTOM_ANIM", function(on)
+		win.Visible = on
+		if not on then stop() status.Text = "" end
+	end)
+	refreshPages()
+end
+-- ===== Sans Mode =====
+do
+	local player = game:GetService("Players").LocalPlayer
+	local enabled, lastDodge, textId = false, 0, 0
+	local healthConn, clickConn = nil, nil
+
+	local music = Instance.new("Sound")
+	music.Name = "SansMusic"
+	music.SoundId = "rbxassetid://126935255549249" -- Megalovania (רמיקס)
+	music.Volume, music.Looped = 1, true
+	music.Parent = game:GetService("SoundService")
+
+	-- תיבת טקסט בסגנון Undertale
+	local box = Instance.new("TextLabel", gui)
+	box.Size, box.Position, box.AnchorPoint = UDim2.new(0, 460, 0, 70), UDim2.new(0.5, 0, 0, 90), Vector2.new(0.5, 0)
+	box.BackgroundColor3, box.TextColor3 = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+	box.Font, box.TextSize, box.Text, box.Visible = Enum.Font.Arcade, 22, "", false
+	box.TextWrapped = true
+	local border = Instance.new("UIStroke", box)
+	border.Color, border.Thickness = Color3.new(1, 1, 1), 4
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+	local function say()
+		textId += 1
+		local my = textId
+		local line = "* you're gonna have a bad time."
+		box.Visible = true
+		task.spawn(function()
+			for i = 1, #line do
+				if my ~= textId then return end
+				box.Text = line:sub(1, i)
+				task.wait(0.05)
+			end
+			task.wait(3)
+			if my == textId then box.Visible = false end
+		end)
+	end
+
+	local function dodge()
+		if not enabled or tick() - lastDodge < 0.15 then return end
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		lastDodge = tick()
+
+		local side = math.random(2) == 1 and 1 or -1
+		local distance = 3.5 + math.random() * 11.5 -- בין 3.5 ל-15
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {char}
+
+		-- אם יש קיר בצד הזה, קופצים לצד השני
+		local dir = root.CFrame.RightVector * side
+		if workspace:Raycast(root.Position, dir * distance, params) then
+			dir = -dir
+			local hit = workspace:Raycast(root.Position, dir * distance, params)
+			if hit then distance = math.max(hit.Distance - 2, 0) end
+		end
+		root.CFrame += dir * distance
+	end
+
+	local function watch(char)
+		if healthConn then healthConn:Disconnect() end
+		local hum = char:WaitForChild("Humanoid", 5)
+		if not hum then return end
+		local last = hum.Health
+		healthConn = hum.HealthChanged:Connect(function(health)
+			if health < last then dodge() end
+			last = health
+		end)
+	end
+
+	player.CharacterAdded:Connect(function(char)
+		if enabled then watch(char) end
+	end)
+
+	btn("Sans Mode", "SANS_MODE", function(on)
+		enabled = on
+		if clickConn then clickConn:Disconnect() clickConn = nil end
+		if on then
+			music:Play()
+			say()
+			if player.Character then task.spawn(watch, player.Character) end
+			-- לחיצה שלך על הדמות, לבדיקה
+			local mouse = player:GetMouse()
+			clickConn = mouse.Button1Down:Connect(function()
+				local target = mouse.Target
+				if target and player.Character and target:IsDescendantOf(player.Character) then dodge() end
+			end)
+		else
+			music:Stop()
+			textId += 1
+			box.Visible = false
+			if healthConn then healthConn:Disconnect() healthConn = nil end
+		end
+	end)
+	refreshPages()
+end
+-- ===== Auto Heal: ריפוי כשהחיים מתחת ל-20 =====
+do
+	local player = game:GetService("Players").LocalPlayer
+	local conn = nil
+	local lastUse = 0
+	local NAMES = {"med", "heal", "bandage", "potion", "health", "kit"}
+
+	local function findHealTool()
+		for _, place in ipairs({player.Character, player:FindFirstChild("Backpack")}) do
+			for _, tool in ipairs(place:GetChildren()) do
+				if tool:IsA("Tool") then
+					local name = tool.Name:lower()
+					for _, word in ipairs(NAMES) do
+						if name:find(word, 1, true) then return tool end
+					end
+				end
+			end
+		end
+	end
+
+	btn("Auto Heal", "AUTO_HEAL", function(on)
+		if conn then conn:Disconnect() conn = nil end
+		if not on then return end
+
+		conn = game:GetService("RunService").Heartbeat:Connect(function()
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or hum.Health >= 20 then return end
+			if tick() - lastUse < 1.5 then return end
+			lastUse = tick()
+
+			local tool = findHealTool()
+			if tool then
+				-- משתמש בערכת ריפוי מהתיק
+				hum:EquipTool(tool)
+				task.delay(0.2, function()
+					if tool.Parent == char then tool:Activate() end
+				end)
+			else
+				hum.Health = hum.MaxHealth
+			end
+		end)
+	end)
+	refreshPages()
+end
+
+-- ===== כפתור "אנימציות": חלון עם כפתור לכל זוג אנימציה + שיר מתוך DANCES (בראש הסקריפט) =====
+do
+	local player = game:GetService("Players").LocalPlayer
+	local SoundService = game:GetService("SoundService")
+	local buttons, sounds, tracks = {}, {}, {}
+	local current, runId = nil, 0
+
+	local win = Instance.new("Frame", gui)
+	win.Size, win.Position, win.AnchorPoint = UDim2.new(0, 300, 0, 320), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5)
+	win.Visible, win.Active, win.Draggable = false, true, true
+
+	local function make(class, x, y, w, h, text)
+		local o = Instance.new(class, win)
+		o.Position, o.Size = UDim2.new(0, x, 0, y), UDim2.new(0, w, 0, h)
+		o.Text, o.TextSize = text, 14
+		return o
+	end
+	make("TextLabel", 0, 0, 270, 30, "Animations")
+	local closeBtn = make("TextButton", 270, 0, 30, 30, "X")
+	local status = make("TextLabel", 10, 250, 280, 24, "")
+	status.TextSize = 12
+	local stopBtn = make("TextButton", 10, 280, 280, 30, "Stop")
+
+	local scroll = Instance.new("ScrollingFrame", win)
+	scroll.Size, scroll.Position = UDim2.new(0, 280, 0, 204), UDim2.new(0, 10, 0, 40)
+	scroll.BackgroundTransparency, scroll.BorderSizePixel, scroll.ScrollBarThickness = 1, 0, 6
+	scroll.CanvasSize, scroll.AutomaticCanvasSize = UDim2.new(0, 0, 0, 0), Enum.AutomaticSize.Y
+	local pad = Instance.new("UIPadding", scroll)
+	pad.PaddingLeft, pad.PaddingTop = UDim.new(0, 2), UDim.new(0, 2)
+	local layout = Instance.new("UIListLayout", scroll)
+	layout.Padding, layout.SortOrder = UDim.new(0, 6), Enum.SortOrder.LayoutOrder
+
+	-- מחזיר את המספר מתוך ה-ID, או nil אם המקום ריק
+	local function cleanId(v)
+		local id = v ~= nil and tostring(v):match("%d+")
+		if not id or id == "0" then return nil end
+		return id
+	end
+
+	local function stop()
+		runId += 1
+		if current then
+			if sounds[current] then sounds[current]:Stop() end
+			if tracks[current] then tracks[current]:Stop() end
+			UI.paint(buttons[current], false)
+			current = nil
+		end
+		status.Text = ""
+	end
+
+	local function play(i, animId, name)
+		stop()
+		local myRun = runId
+		current = i
+		UI.paint(buttons[i], true)
+		status.Text = "Playing: " .. name
+
+		-- קודם השיר, כדי שלא יחכה לטעינת האנימציה
+		local sound = sounds[i]
+		if sound then sound.TimePosition = 0 sound:Play() end
+
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if animId and hum then
+			if not tracks[i] then
+				local anim = Instance.new("Animation")
+				anim.AnimationId = "rbxassetid://" .. animId
+				-- אם המספר הוא של Emote מהחנות, מוציאים ממנו את האנימציה עצמה
+				pcall(function()
+					local obj = game:GetObjects("rbxassetid://" .. animId)[1]
+					if obj and obj:IsA("Animation") then anim.AnimationId = obj.AnimationId end
+				end)
+				if myRun ~= runId then return end -- בזמן הטעינה נלחץ כפתור אחר
+				local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+				local ok, result = pcall(function() return animator:LoadAnimation(anim) end)
+				if ok and result then
+					result.Priority, result.Looped = Enum.AnimationPriority.Action4, true
+					tracks[i] = result
+				end
+			end
+			if tracks[i] then tracks[i]:Play() end
+		end
+
+		-- אחרי כמה שניות בודקים מה לא נטען, כדי לדעת איזה ID להחליף
+		task.delay(6, function()
+			if myRun ~= runId then return end
+			local badAnim = animId and hum and (not tracks[i] or tracks[i].Length == 0)
+			local badSong = sound and not sound.IsLoaded
+			if badAnim and badSong then status.Text = "Animation and song failed to load"
+			elseif badAnim then status.Text = "Animation failed to load"
+			elseif badSong then status.Text = "Song failed to load" end
+		end)
+	end
+
+	local anims, songs, names = DANCES.animation_ids or {}, DANCES.song_ids or {}, DANCES.names or {}
+	for i = 1, math.max(#anims, #songs) do
+		local animId, songId = cleanId(anims[i]), cleanId(songs[i])
+		if animId or songId then
+			local name = (names[i] and names[i] ~= "") and names[i] or ("Dance " .. i)
+			if songId then
+				local s = Instance.new("Sound")
+				s.Name, s.SoundId, s.Volume, s.Looped = "DanceSong" .. i, "rbxassetid://" .. songId, 1, true
+				s.Parent = SoundService
+				sounds[i] = s
+			end
+			local b = Instance.new("TextButton", scroll)
+			b.Size, b.LayoutOrder, b.Text, b.TextSize = UDim2.new(1, -12, 0, 34), i, name, 16
+			buttons[i] = b
+			b.MouseButton1Click:Connect(function()
+				if current == i then stop() else play(i, animId, name) end -- לחיצה שנייה עוצרת
+			end)
+		end
+	end
+	UI.skin(win)
+	UI.addScale(win)
+
+	stopBtn.MouseButton1Click:Connect(stop)
+	closeBtn.MouseButton1Click:Connect(function() toggles["ANIMATIONS"].set(false) end)
+	player.CharacterAdded:Connect(function()
+		stop()
+		tracks = {} -- הדמות החדשה צריכה טעינה מחדש
+	end)
+
+	btn("Animations", "ANIMATIONS", function(on)
+		win.Visible = on
+		if not on then stop() end
+	end)
+	BTNREG.obj["ANIMATIONS"].LayoutOrder = -100 -- ראשון ברשימה
+	alias.animations = "ANIMATIONS" -- גם מהטרמינל: animations on / off
+	refreshPages()
+end
+
+-- ===== כפתור "רובים": חלון בחירת רובה, אנימציית ירי ואפקטים =====
+-- הנזק מחושב בשרת: צריך את OmertlvGuns_Server.lua ב-ServerScriptService. בלעדיו יש רק אפקטים.
+do
+	local BLACK, DARK, STEEL = Color3.fromRGB(28, 28, 31), Color3.fromRGB(42, 42, 46), Color3.fromRGB(82, 82, 88)
+	local WOOD, GREEN = Color3.fromRGB(125, 68, 32), Color3.fromRGB(72, 86, 52)
+
+	-- b = קופסה: {רוחב, גובה, אורך, x, y, z, זווית, צבע} | c = גליל: {קוטר, אורך, x, y, z, צבע, סימון}. הקנה פונה ל- Z-
+	local GUNS = {
+		{id = "ak47", name = "AK-47", auto = true, rate = 10, kick = .14, spread = 1.2, muzzle = Vector3.new(0, .36, -3.65),
+			b = {
+				{.22, .40, 1.50, 0, .35, -.35, 0, DARK}, {.20, .14, 1.25, 0, .60, -.30, 0, STEEL}, {.18, .62, .26, 0, -.10, .22, -18, WOOD},
+				{.20, .32, 1.30, 0, .20, 1.00, 8, WOOD}, {.22, .50, .08, 0, .10, 1.66, 8, DARK}, {.26, .26, .95, 0, .32, -1.55, 0, WOOD},
+				{.20, .18, .80, 0, .54, -1.50, 0, WOOD}, {.12, .30, .14, 0, .46, -2.55, 0, DARK}, {.05, .32, .08, 0, .54, -3.20, 0, DARK},
+				{.10, .10, .20, 0, .71, -.95, 0, DARK}, {.16, .44, .40, 0, .02, -.72, 8, STEEL}, {.16, .42, .39, 0, -.32, -.82, 20, STEEL},
+				{.16, .42, .38, 0, -.65, -1.00, 34, STEEL}, {.06, .04, .40, 0, -.02, -.20, 0, DARK}, {.04, .16, .04, 0, .07, -.15, 0, DARK},
+			},
+			c = {{.10, 1.60, 0, .36, -2.70, DARK}, {.10, .70, 0, .55, -2.20, DARK}, {.14, .22, 0, .36, -3.50, STEEL}}},
+
+		{id = "m16", name = "M16", auto = true, rate = 13, kick = .09, spread = .8, muzzle = Vector3.new(0, .38, -3.60),
+			b = {
+				{.20, .42, 1.30, 0, .33, -.30, 0, DARK}, {.10, .08, 1.00, 0, .84, -.30, 0, BLACK}, {.10, .26, .12, 0, .67, -.72, 0, BLACK},
+				{.10, .26, .12, 0, .67, .12, 0, BLACK}, {.17, .60, .25, 0, -.12, .20, -16, BLACK}, {.18, .34, 1.25, 0, .32, .97, 4, BLACK},
+				{.20, .56, .10, 0, .20, 1.62, 0, BLACK}, {.30, .34, 1.30, 0, .37, -1.60, 0, BLACK}, {.32, .05, 1.20, 0, .37, -1.60, 0, STEEL},
+				{.08, .42, .14, 0, .60, -2.36, -12, DARK}, {.15, .55, .36, 0, -.10, -.62, 5, STEEL}, {.15, .36, .36, 0, -.48, -.69, 14, STEEL},
+				{.06, .04, .36, 0, -.02, -.18, 0, DARK}, {.04, .16, .04, 0, .07, -.12, 0, DARK},
+			},
+			c = {{.10, 1.30, 0, .38, -2.80, DARK}, {.15, .24, 0, .38, -3.48, STEEL}}},
+
+		{id = "minigun", name = "Minigun", auto = true, rate = 22, kick = .05, spread = 3, spinUp = .6, axis = .2, muzzle = Vector3.new(0, .2, -3.75),
+			b = {
+				{.60, .60, 1.00, 0, .20, -.55, 0, DARK}, {.12, .10, .90, 0, .78, -.60, 0, BLACK}, {.10, .28, .10, 0, .62, -.98, 0, BLACK},
+				{.10, .28, .10, 0, .62, -.22, 0, BLACK}, {.16, .60, .24, 0, -.12, .16, -10, BLACK}, {.48, .62, .70, -.54, -.10, -.55, 0, GREEN},
+			},
+			c = {
+				{.72, .50, 0, .2, -1.25, STEEL}, {.30, 2.4, 0, .2, -2.4, BLACK}, {.62, .10, 0, .2, -1.95, DARK, "spin"}, {.62, .10, 0, .2, -3.35, DARK, "spin"},
+				{.13, 2.3, .22, .2, -2.55, STEEL, "spin"}, {.13, 2.3, .11, .39, -2.55, STEEL, "spin"}, {.13, 2.3, -.11, .39, -2.55, STEEL, "spin"},
+				{.13, 2.3, -.22, .2, -2.55, STEEL, "spin"}, {.13, 2.3, -.11, .01, -2.55, STEEL, "spin"}, {.13, 2.3, .11, .01, -2.55, STEEL, "spin"},
+			}},
+
+		{id = "rpg", name = "RPG", rate = .6, kick = .5, spread = 0, rocket = true, muzzle = Vector3.new(0, .5, -2.2),
+			b = {
+				{.17, .60, .24, 0, .06, .10, -12, WOOD}, {.15, .50, .20, 0, .12, .85, -8, WOOD}, {.06, .34, .08, 0, .78, -1.10, 0, BLACK},
+				{.06, .30, .08, 0, .76, -.20, 0, BLACK}, {.06, .04, .30, 0, .17, -.20, 0, BLACK},
+			},
+			c = {
+				{.26, 3.4, 0, .5, -.10, GREEN}, {.38, 1.1, 0, .5, .35, WOOD}, {.34, .20, 0, .5, 1.55, BLACK}, {.54, .30, 0, .5, 1.75, BLACK},
+				{.18, .50, 0, .5, -2.00, STEEL, "rocket"}, {.46, .55, 0, .5, -2.45, GREEN, "rocket"}, {.32, .30, 0, .5, -2.85, GREEN, "rocket"},
+				{.16, .28, 0, .5, -3.12, STEEL, "rocket"},
+			}},
+
+		{id = "sniper", name = "Sniper", rate = .8, kick = .45, spread = 0, zoom = 22, muzzle = Vector3.new(0, .4, -4.6),
+			b = {
+				{.20, .30, 1.40, 0, .38, -.35, 0, DARK}, {.24, .24, 1.50, 0, .20, -1.30, 0, GREEN}, {.18, .60, .26, 0, -.08, .20, -18, GREEN},
+				{.20, .36, 1.35, 0, .22, .98, 5, GREEN}, {.18, .12, .70, 0, .47, 1.00, 0, GREEN}, {.22, .52, .10, 0, .14, 1.68, 5, BLACK},
+				{.16, .36, .42, 0, .00, -.65, 0, BLACK}, {.10, .20, .12, 0, .62, -.65, 0, BLACK}, {.10, .20, .12, 0, .62, -.05, 0, BLACK},
+				{.05, .05, 1.0, .09, .04, -1.95, 0, STEEL}, {.05, .05, 1.0, -.09, .04, -1.95, 0, STEEL}, {.26, .06, .06, .18, .42, .10, 0, STEEL},
+				{.06, .04, .36, 0, -.02, -.18, 0, DARK},
+			},
+			c = {
+				{.11, 2.7, 0, .4, -3.00, DARK}, {.20, .32, 0, .4, -4.42, BLACK}, {.18, 1.2, 0, .8, -.35, BLACK},
+				{.30, .30, 0, .8, -1.05, BLACK}, {.26, .24, 0, .8, .32, BLACK},
+			}},
+	}
+	local ROCKET_SPEED = 160 -- חייב להיות זהה לערך בקובץ השרת
+
+	local tool, gun, body, recoilWeld, muzzle, shotSound = nil, nil, nil, nil, nil, nil
+	local spinning, rockets, buttons = {}, {}, {}
+	local holding, lastShot, recoil, spin, spinSpeed, zoomed, oldFov = false, 0, 0, 0, 0, false, nil
+
+	local win = Instance.new("Frame", gui)
+	win.Size, win.Position, win.AnchorPoint = UDim2.new(0, 260, 0, 306), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5)
+	win.Visible, win.Active, win.Draggable = false, true, true
+	local function make(class, x, y, w, h, text, size)
+		local o = Instance.new(class, win)
+		o.Position, o.Size = UDim2.new(0, x, 0, y), UDim2.new(0, w, 0, h)
+		o.Text, o.TextSize = text, size
+		return o
+	end
+	make("TextLabel", 0, 0, 230, 30, "Guns", 16)
+	local closeBtn = make("TextButton", 230, 0, 30, 30, "X", 14)
+	local noneBtn = make("TextButton", 10, 230, 240, 32, "No gun", 16)
+	local status = make("TextLabel", 10, 268, 240, 30, "", 12)
+	status.TextWrapped = true
+
+	local function fxPart(shape, size, cf, color, transp)
+		local p = Instance.new("Part")
+		p.Shape, p.Size, p.Anchored = shape, size, true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Material, p.Color, p.Transparency, p.CFrame = Enum.Material.Neon, color, transp, cf
+		p.Parent = workspace
+		return p
+	end
+	local function fade(o, t, props)
+		TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+		Debris:AddItem(o, t + .05)
+	end
+
+	local function setZoom(on)
+		if on == zoomed then return end
+		zoomed = on
+		if on then
+			oldFov = cam.FieldOfView
+			cam.FieldOfView = gun.zoom
+		else
+			cam.FieldOfView = oldFov or 70
+		end
+	end
+
+	local function removeGun()
+		holding = false
+		setZoom(false)
+		if tool then tool:Destroy() end
+		tool, gun, body, recoilWeld, muzzle, shotSound = nil, nil, nil, nil, nil, nil
+		spinning, rockets, recoil, spinSpeed = {}, {}, 0, 0
+		for _, b in pairs(buttons) do UI.paint(b, false) end
+	end
+
+	-- לאן מכוונים: קרן מהמצלמה דרך העכבר, ואז קרן מהראש של הדמות לשם
+	local function aimPoint(char, head, spread)
+		local params = RaycastParams.new()
+		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, {char}
+		local m = UIS:GetMouseLocation()
+		local ray = cam:ViewportPointToRay(m.X, m.Y)
+		local far = workspace:Raycast(ray.Origin, ray.Direction * 1500, params)
+		local aim = far and far.Position or ray.Origin + ray.Direction * 1500
+		local a = math.rad(spread)
+		local look = CFrame.lookAt(head.Position, aim) * CFrame.Angles((math.random() - .5) * a, (math.random() - .5) * a, 0)
+		local hit = workspace:Raycast(head.Position, look.LookVector * 1500, params)
+		return hit and hit.Position or head.Position + look.LookVector * 1500, hit
+	end
+
+	local function explode(pos)
+		local ball = Enum.PartType.Ball
+		fade(fxPart(ball, Vector3.new(4, 4, 4), CFrame.new(pos), Color3.fromRGB(255, 245, 210), 0), .25, {Size = Vector3.new(18, 18, 18), Transparency = 1})
+		local fire = fxPart(ball, Vector3.new(3, 3, 3), CFrame.new(pos), Color3.fromRGB(255, 120, 20), .05)
+		local pe = Instance.new("ParticleEmitter", fire)
+		pe.Texture, pe.Rate = "rbxasset://textures/particles/smoke_main.dds", 0
+		pe.Color = ColorSequence.new(Color3.fromRGB(70, 62, 58))
+		pe.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 12)})
+		pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, .3), NumberSequenceKeypoint.new(1, 1)})
+		pe.Lifetime, pe.Speed, pe.SpreadAngle = NumberRange.new(1, 1.8), NumberRange.new(8, 22), Vector2.new(180, 180)
+		pe:Emit(30)
+		local light = Instance.new("PointLight", fire)
+		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 140, 40), 15, 45
+		TweenService:Create(light, TweenInfo.new(.6), {Brightness = 0}):Play()
+		TweenService:Create(fire, TweenInfo.new(.6), {Size = Vector3.new(26, 26, 26), Transparency = 1}):Play()
+		Debris:AddItem(fire, 2)
+		local ring = fxPart(Enum.PartType.Cylinder, Vector3.new(.3, 4, 4), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 120), .2)
+		fade(ring, .5, {Size = Vector3.new(.3, 44, 44), Transparency = 1})
+	end
+
+	local function flyRocket(from, to)
+		local dist = (to - from).Magnitude
+		if dist < 1 then explode(to) return end
+		local dir = CFrame.lookAt(from, to)
+		local r = fxPart(Enum.PartType.Block, Vector3.new(.4, .4, 1.4), dir, GREEN, 0)
+		local pe = Instance.new("ParticleEmitter", r)
+		pe.Texture, pe.Rate = "rbxasset://textures/particles/smoke_main.dds", 90
+		pe.Color, pe.EmissionDirection = ColorSequence.new(Color3.fromRGB(210, 210, 210)), Enum.NormalId.Back
+		pe.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, .8), NumberSequenceKeypoint.new(1, 2.6)})
+		pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, .3), NumberSequenceKeypoint.new(1, 1)})
+		pe.Lifetime, pe.Speed = NumberRange.new(.5, .9), NumberRange.new(2, 6)
+		local light = Instance.new("PointLight", r)
+		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 150, 50), 6, 16
+		local t = dist / ROCKET_SPEED
+		TweenService:Create(r, TweenInfo.new(t, Enum.EasingStyle.Linear), {CFrame = dir + (to - from)}):Play()
+		task.delay(t, function() r:Destroy() explode(to) end)
+	end
+
+	local function shoot()
+		local char = plr.Character
+		local head = char and char:FindFirstChild("Head")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not gun or not head or not hum or hum.Health <= 0 then return end
+		if tick() - lastShot < .9 / gun.rate then return end
+		lastShot = tick()
+
+		local target, hit = aimPoint(char, head, gun.spread)
+		local from = muzzle.WorldPosition
+		recoil = math.min(recoil + gun.kick, .7)
+		if shotSound then shotSound:Play() end
+
+		-- הבזק בקצה הקנה
+		local flash = fxPart(Enum.PartType.Ball, Vector3.new(.5, .5, .5), CFrame.new(from), Color3.fromRGB(255, 210, 100), .1)
+		local light = Instance.new("PointLight", flash)
+		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 190, 90), 6, 14
+		fade(flash, .07, {Size = Vector3.new(1.3, 1.3, 1.3), Transparency = 1})
+
+		if gun.rocket then
+			local mine = rockets
+			for _, p in ipairs(mine) do p.Transparency = 1 end
+			task.delay(1 / gun.rate - .2, function() for _, p in ipairs(mine) do p.Transparency = 0 end end) -- רקטה חדשה
+			flyRocket(from, target)
+		else
+			-- קו הכדור
+			local dist = (target - from).Magnitude
+			if dist > 1 then
+				local w = gun.id == "sniper" and .14 or .07
+				local line = fxPart(Enum.PartType.Block, Vector3.new(w, w, dist), CFrame.lookAt(from, target) * CFrame.new(0, 0, -dist / 2), Color3.fromRGB(255, 220, 130), .3)
+				fade(line, gun.id == "sniper" and .3 or .08, {Transparency = 1})
+			end
+			-- ניצוץ בפגיעה
+			if hit then
+				fade(fxPart(Enum.PartType.Ball, Vector3.new(.3, .3, .3), CFrame.new(target), Color3.fromRGB(255, 200, 90), 0), .15, {Size = Vector3.new(1.4, 1.4, 1.4), Transparency = 1})
+			end
+			-- תרמיל שנפלט הצידה
+			local shell = fxPart(Enum.PartType.Block, Vector3.new(.08, .08, .22), body.CFrame * CFrame.new(.25, .5, -.4), Color3.fromRGB(215, 170, 70), 0)
+			shell.Material, shell.Anchored = Enum.Material.Metal, false
+			shell.AssemblyLinearVelocity = body.CFrame.RightVector * math.random(8, 13) + Vector3.new(0, math.random(10, 16), 0)
+			Debris:AddItem(shell, 1)
+		end
+
+		-- נזק: רק אם קובץ השרת מותקן. השרת מחשב הכל לבד, מכאן נשלח רק איזה רובה ולאן
+		local remote = RS:FindFirstChild("OmertlvGunRemote")
+		if remote then remote:FireServer(gun.id, target) end
+	end
+
+	local function giveGun(g)
+		removeGun()
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local bp = plr:FindFirstChildOfClass("Backpack")
+		if not hum or not bp then status.Text = "Character not loaded yet" return end
+
+		local t = Instance.new("Tool")
+		t.Name, t.CanBeDropped = g.name, false
+		local function piece(name, size, color)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Color, p.Material = name, size, color, color == WOOD and Enum.Material.Wood or Enum.Material.Metal
+			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+			return p
+		end
+		local function weld(a, b, c0)
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = a, b, c0
+			w.Parent = b
+			return w
+		end
+		local handle = piece("Handle", Vector3.new(.2, .5, .25), DARK)
+		handle.Transparency, handle.Parent = 1, t
+		body = piece("Body", Vector3.new(.1, .1, .1), DARK)
+		body.Transparency = 1
+		recoilWeld = weld(handle, body, CFrame.new())
+		body.Parent = t
+		for _, d in ipairs(g.b) do
+			local p = piece("Piece", Vector3.new(d[1], d[2], d[3]), d[8])
+			weld(body, p, CFrame.new(d[4], d[5], d[6]) * CFrame.Angles(math.rad(d[7]), 0, 0))
+			p.Parent = t
+		end
+		for _, d in ipairs(g.c) do
+			local p = piece("Piece", Vector3.new(d[2], d[1], d[1]), d[6])
+			p.Shape = Enum.PartType.Cylinder
+			local w = weld(body, p, CFrame.new(d[3], d[4], d[5]) * CFrame.Angles(0, math.rad(90), 0))
+			if d[7] == "spin" then
+				table.insert(spinning, {w = w, off = CFrame.new(d[3], d[4] - g.axis, d[5]) * CFrame.Angles(0, math.rad(90), 0)})
+			elseif d[7] == "rocket" then
+				table.insert(rockets, p)
+			end
+			p.Parent = t
+		end
+		muzzle = Instance.new("Attachment", body)
+		muzzle.Position = g.muzzle
+		local soundId = tostring(GUN_SOUNDS[g.id] or ""):match("%d+")
+		if soundId then
+			shotSound = Instance.new("Sound", body)
+			shotSound.SoundId, shotSound.Volume = "rbxassetid://" .. soundId, .6
+		end
+
+		tool, gun = t, g
+		t.Activated:Connect(function()
+			if holding then return end
+			if not g.auto then shoot() return end
+			holding = true
+			if g.spinUp then task.wait(g.spinUp) end
+			while holding and tool == t do -- ריסוס כל עוד מחזיקים
+				shoot()
+				task.wait(1 / g.rate)
+			end
+			if tool == t then holding = false end
+		end)
+		t.Deactivated:Connect(function() holding = false end)
+		t.Unequipped:Connect(function()
+			holding = false
+			setZoom(false)
+		end)
+		t.Parent = bp
+		hum:EquipTool(t)
+		UI.paint(buttons[g.id], true)
+		status.Text = RS:FindFirstChild("OmertlvGunRemote") and "Damage: ON" or "Damage: OFF (server file not installed)"
+		if g.zoom then status.Text = status.Text .. " | right-click = zoom" end
+	end
+
+	for i, g in ipairs(GUNS) do
+		local b = make("TextButton", 10, 38 + (i - 1) * 38, 240, 32, g.name, 16)
+		buttons[g.id] = b
+		b.MouseButton1Click:Connect(function()
+			if gun == g then removeGun() status.Text = "" else giveGun(g) end
+		end)
+	end
+	UI.skin(win)
+	UI.addScale(win)
+
+	-- רתיעה וסיבוב קני המיניגאן
+	RunService.RenderStepped:Connect(function(dt)
+		if not tool or not recoilWeld then return end
+		recoil = recoil * math.exp(-12 * dt)
+		recoilWeld.C0 = CFrame.new(0, 0, recoil) * CFrame.Angles(recoil * .35, 0, 0)
+		if #spinning > 0 then
+			spinSpeed += ((holding and 30 or 0) - spinSpeed) * math.min(dt * 5, 1)
+			if spinSpeed > .05 then
+				spin += spinSpeed * dt
+				local base = CFrame.new(0, gun.axis, 0) * CFrame.Angles(0, 0, spin)
+				for _, s in ipairs(spinning) do s.w.C0 = base * s.off end
+			end
 		end
 	end)
 
-	-- אחרי מוות מכבה את התעופה, כדי שלחיצה אחת על E תדליק אותה מחדש
-	game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function()
-		if toggles["FLY_1"] then toggles["FLY_1"].set(false) end
+	UIS.InputBegan:Connect(function(i, gp)
+		if not gp and i.UserInputType == Enum.UserInputType.MouseButton2 and gun and gun.zoom and tool.Parent == plr.Character then setZoom(true) end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton2 then setZoom(false) end
+	end)
+
+	-- אחרי מוות מקבלים שוב את אותו רובה
+	plr.CharacterAdded:Connect(function(char)
+		local g = gun
+		removeGun()
+		if not g then return end
+		char:WaitForChild("Humanoid", 5)
+		plr:WaitForChild("Backpack", 5)
+		task.wait(.3)
+		if plr.Character == char and not gun then giveGun(g) end
+	end)
+
+	noneBtn.MouseButton1Click:Connect(function() removeGun() status.Text = "" end)
+	closeBtn.MouseButton1Click:Connect(function() toggles["GUNS"].set(false) end)
+	btn("Guns", "GUNS", function(on) win.Visible = on end) -- סגירת החלון משאירה את הרובה ביד
+	table.insert(btnResets, function() removeGun() status.Text = "" end) -- RESET ALL מוריד גם את הרובה
+	BTNREG.obj["GUNS"].LayoutOrder = -101
+	alias.guns = "GUNS"
+	refreshPages()
+end
+
+-- ===== Page 2: an arrow that opens a second page built from PAGE2_SCRIPT (top of this script) =====
+do
+	local arrow = Instance.new("TextButton", main)
+	arrow.Size, arrow.Position = UDim2.new(0, 38, 0, 38), UDim2.new(1, -46, 0, 5)
+	arrow.Text, arrow.TextSize = "▶", 24
+	UI.skin(arrow)
+
+	local page2 = Instance.new("Frame", main)
+	page2.Size, page2.Position = UDim2.new(0, 452, 0, 306), UDim2.new(0, 14, 0, 50)
+	page2.Visible = false
+	UI.skin(page2)
+
+	local holder = Instance.new("ScrollingFrame", page2)
+	holder.Size, holder.BackgroundTransparency, holder.BorderSizePixel = UDim2.new(1, 0, 1, 0), 1, 0
+	holder.ScrollBarThickness, holder.ScrollBarImageColor3 = 6, UI.black
+	holder.CanvasSize, holder.AutomaticCanvasSize = UDim2.new(0, 0, 0, 0), Enum.AutomaticSize.Y
+
+	local function info(text)
+		local l = Instance.new("TextLabel", holder)
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1, -12, 0, 90), UDim2.new(0, 4, 0, 4), 1
+		l.Text, l.TextWrapped, l.TextSize = text, true, 14
+		UI.skin(l)
+	end
+
+	-- moves a GUI the pasted script made into the second page
+	local function absorb(obj)
+		if obj:IsA("ScreenGui") then
+			for _, child in ipairs(obj:GetChildren()) do
+				if child:IsA("GuiObject") then child.Parent = holder end
+			end
+			obj:Destroy()
+		elseif obj:IsA("GuiObject") then
+			obj.Parent = holder
+		end
+	end
+
+	local loaded = false
+	local function loadPage2()
+		if loaded then return end
+		loaded = true
+		local src = PAGE2_SCRIPT
+		if type(src) ~= "string" or not src:match("%S") then
+			info("Page 2 is empty. Paste a full GUI script into PAGE2_SCRIPT at the top of this script.")
+			return
+		end
+		if not loadstring then
+			info("loadstring is off here. Page 2 needs an executor to run a pasted script.")
+			return
+		end
+		local fn, err = loadstring(src)
+		if not fn then info("Page 2 script error: " .. tostring(err)) return end
+
+		local pg = plr:WaitForChild("PlayerGui")
+		local before = {}
+		for _, g in ipairs(pg:GetChildren()) do before[g] = true end
+		-- a GUI made later (after a WaitForChild / task.spawn in your script) is caught too, for 10s
+		local conn
+		conn = pg.ChildAdded:Connect(function(g)
+			if g:IsA("ScreenGui") then task.defer(absorb, g) end
+		end)
+		task.delay(10, function() if conn then conn:Disconnect() end end)
+
+		local env = setmetatable({PAGE = holder, page = holder, parent = holder}, {__index = getfenv and getfenv(0) or _G})
+		if setfenv then setfenv(fn, env) end
+		local ok, e = pcall(fn)
+		if not ok then info("Page 2 script error: " .. tostring(e)) end
+
+		-- a GUI made right away (most scripts): move it now
+		for _, g in ipairs(pg:GetChildren()) do
+			if not before[g] and g:IsA("ScreenGui") then absorb(g) end
+		end
+	end
+
+	local onPage2 = false
+	arrow.MouseButton1Click:Connect(function()
+		onPage2 = not onPage2
+		page2.Visible = onPage2
+		arrow.Text = onPage2 and "◀" or "▶"
+		if onPage2 then loadPage2() end
 	end)
 end
