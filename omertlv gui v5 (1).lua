@@ -1,3 +1,5 @@
+ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "DOZ_374727342737273"}  -- מי מורשה להפעיל: שם משתמש בתוך גרשיים ופסיק אחריו
+
 -- ===== Page 2 (arrow): paste a FULL GUI script here and it becomes the second page =====
 -- Paste the whole script between the brackets. You can also parent your GUI to the PAGE variable.
 -- (if your pasted script itself contains ]==] , change these brackets to ]===] on both sides)
@@ -228,6 +230,3215 @@ end)
 
 
 ]==]
+-- ===== Rank Finder: נפתח גם מכפתור בעמוד הראשי וגם מכפתור Rank בעמוד 3 =====
+function RANK_FINDER_BUILD()
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local UserInputService = game:GetService("UserInputService")
+	local GroupService = game:GetService("GroupService")
+
+	local player = Players.LocalPlayer
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local REMOTE_NAME = "RankChangeRequest"
+	local KEYWORDS = { "rank", "role", "admin", "perm", "access", "vip", "owner", "mod" }
+	-- Ranks you want to always see on the Ranks page (edit this)
+	local MANUAL_RANKS = {
+		-- { name = "VIP", number = 1 },
+		-- { name = "Staff", number = 2 },
+	}
+	-- Where the "Give" page writes the rank (attribute on the player, or a leaderstats value)
+	local RANK_NAME = "Rank"
+	-- RemoteEvent of your server system, used by the "Give" page
+	local GIVE_REMOTE_NAME = "GiveRank"
+	-- GUI names for each rank. If a rank is not here, GUIs with the rank name in their name are opened
+	local RANK_GUIS = {
+		-- VIP = { "VIPGui" },
+	}
+	local BG = Color3.fromRGB(30, 30, 36)
+	local BG_LIGHT = Color3.fromRGB(48, 48, 58)
+
+	local function create(className, props, parent)
+		local obj = Instance.new(className)
+		for key, value in pairs(props) do
+			obj[key] = value
+		end
+		obj.Parent = parent
+		return obj
+	end
+
+	local function styled(className, props, parent)
+		props.Font = Enum.Font.Gotham
+		props.TextSize = 13
+		props.TextColor3 = Color3.new(1, 1, 1)
+		props.BorderSizePixel = 0
+		props.BackgroundColor3 = props.BackgroundColor3 or BG_LIGHT
+		return create(className, props, parent)
+	end
+
+	local screen = create("ScreenGui", {
+		Name = "rank finder",
+		ResetOnSpawn = false,
+		DisplayOrder = 999998,
+	}, playerGui)
+
+	local window = create("Frame", {
+		Size = UDim2.fromOffset(440, 380),
+		Position = UDim2.new(0.5, -220, 0.5, -190),
+		BackgroundColor3 = BG,
+		BorderSizePixel = 0,
+	}, screen)
+
+	local titleBar = styled("TextLabel", {
+		Size = UDim2.new(1, -290, 0, 24),
+		Position = UDim2.fromOffset(38, 4),
+		BackgroundTransparency = 1,
+		Text = "Rank Finder",
+		Active = true,
+	}, window)
+
+	local search = styled("TextBox", {
+		Size = UDim2.new(1, -96, 0, 30),
+		Position = UDim2.fromOffset(8, 32),
+		PlaceholderText = "Search...",
+		Text = "",
+		ClearTextOnFocus = false,
+	}, window)
+
+	local scanButton = styled("TextButton", {
+		Size = UDim2.fromOffset(76, 30),
+		Position = UDim2.new(1, -84, 0, 32),
+		Text = "Scan",
+	}, window)
+
+	local list = create("ScrollingFrame", {
+		Size = UDim2.new(1, -16, 1, -78),
+		Position = UDim2.fromOffset(8, 70),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, window)
+	create("UIListLayout", { Padding = UDim.new(0, 4) }, list)
+
+	local pageButton = styled("TextButton", {
+		Size = UDim2.fromOffset(76, 22),
+		Position = UDim2.new(1, -84, 0, 5),
+		Text = "Ranks",
+	}, window)
+
+	local rankList = create("ScrollingFrame", {
+		Size = UDim2.new(1, -16, 1, -40),
+		Position = UDim2.fromOffset(8, 32),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		Visible = false,
+	}, window)
+	create("UIListLayout", {
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, rankList)
+
+	-- Give page
+	local giveButton = styled("TextButton", {
+		Size = UDim2.fromOffset(76, 22),
+		Position = UDim2.new(1, -164, 0, 5),
+		Text = "Give",
+	}, window)
+
+	local givePage = create("Frame", {
+		Size = UDim2.new(1, -16, 1, -40),
+		Position = UDim2.fromOffset(8, 32),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, window)
+
+	local nameBox = styled("TextBox", {
+		Size = UDim2.new(1, 0, 0, 30),
+		PlaceholderText = "Username (empty = me)",
+		Text = "",
+		ClearTextOnFocus = false,
+	}, givePage)
+
+	local status = styled("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.fromOffset(0, 34),
+		BackgroundTransparency = 1,
+		Text = "",
+	}, givePage)
+
+	local giveList = create("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -60),
+		Position = UDim2.fromOffset(0, 60),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, givePage)
+	create("UIListLayout", {
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, giveList)
+
+	local guiPageButton = styled("TextButton", {
+		Size = UDim2.fromOffset(76, 22),
+		Position = UDim2.new(1, -244, 0, 5),
+		Text = "GUI",
+	}, window)
+
+	local guiPage = create("Frame", {
+		Size = UDim2.new(1, -16, 1, -40),
+		Position = UDim2.fromOffset(8, 32),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, window)
+
+	local refreshGuis, showGui, hideGui -- defined in the GUI page section
+
+	-- Dragging (mouse and touch)
+	local dragInput, dragStart, startPosition
+
+	titleBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+			dragStart = input.Position
+			startPosition = window.Position
+		end
+	end)
+
+	local dragMoved = UserInputService.InputChanged:Connect(function(input)
+		if not dragInput then
+			return
+		end
+		local isMouse = dragInput.UserInputType == Enum.UserInputType.MouseButton1
+			and input.UserInputType == Enum.UserInputType.MouseMovement
+		if isMouse or input == dragInput then
+			local delta = input.Position - dragStart
+			window.Position = UDim2.new(
+				startPosition.X.Scale, startPosition.X.Offset + delta.X,
+				startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	local dragEnded = UserInputService.InputEnded:Connect(function(input)
+		if dragInput and (input == dragInput or input.UserInputType == dragInput.UserInputType) then
+			dragInput = nil
+		end
+	end)
+
+	local function isRankName(name)
+		local lower = string.lower(name)
+		for _, word in ipairs(KEYWORDS) do
+			if string.find(lower, word, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function isEditable(value)
+		local kind = type(value)
+		return kind == "string" or kind == "number" or kind == "boolean"
+	end
+
+	-- Every rank-like attribute or value that the client can see
+	local function scan()
+		local found = {}
+
+		local function check(obj)
+			if obj == screen or obj:IsDescendantOf(screen) then
+				return
+			end
+			for name, value in pairs(obj:GetAttributes()) do
+				if isRankName(name) and isEditable(value) then
+					table.insert(found, {
+						label = obj.Name .. " . " .. name,
+						target = obj,
+						kind = "Attribute",
+						key = name,
+						get = function()
+							return obj:GetAttribute(name)
+						end,
+						set = function(new)
+							obj:SetAttribute(name, new)
+						end,
+					})
+				end
+			end
+			if obj:IsA("ValueBase") then
+				local parentName = obj.Parent and obj.Parent.Name or ""
+				if (isRankName(obj.Name) or isRankName(parentName)) and isEditable(obj.Value) then
+					table.insert(found, {
+						label = parentName .. " / " .. obj.Name,
+						target = obj,
+						kind = "Value",
+						key = "Value",
+						get = function()
+							return obj.Value
+						end,
+						set = function(new)
+							obj.Value = new
+						end,
+					})
+				end
+			end
+		end
+
+		for _, root in ipairs({ Players, ReplicatedStorage, workspace }) do
+			check(root)
+			for _, obj in ipairs(root:GetDescendants()) do
+				check(obj)
+			end
+		end
+		return found
+	end
+
+	-- Convert the typed text to the same type as the old value
+	local function convert(text, old)
+		if type(old) == "number" then
+			return tonumber(text)
+		elseif type(old) == "boolean" then
+			if string.lower(text) == "true" then
+				return true
+			elseif string.lower(text) == "false" then
+				return false
+			end
+			return nil
+		end
+		return text
+	end
+
+	-- Only sends. The server decides whether to apply the change.
+	local function sendToServer(entry, new)
+		local remote = ReplicatedStorage:FindFirstChild(REMOTE_NAME)
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(entry.target, entry.kind, entry.key, new)
+		else
+			warn("RemoteEvent '" .. REMOTE_NAME .. "' not found in ReplicatedStorage")
+		end
+	end
+
+	local results = {}
+
+	local function draw()
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("Frame") then
+				child:Destroy()
+			end
+		end
+
+		local query = string.lower(search.Text)
+		local shownRows = 0
+		for _, entry in ipairs(results) do
+			if shownRows >= 150 then
+				break -- too many rows can freeze the game, use search
+			end
+			local text = string.lower(entry.label .. " " .. tostring(entry.get()))
+			if string.find(text, query, 1, true) then
+				shownRows += 1
+				local row = create("Frame", {
+					Size = UDim2.new(1, -8, 0, 32),
+					BackgroundColor3 = BG_LIGHT,
+					BorderSizePixel = 0,
+				}, list)
+
+				styled("TextLabel", {
+					Size = UDim2.new(1, -190, 1, 0),
+					Position = UDim2.fromOffset(8, 0),
+					BackgroundTransparency = 1,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					Text = entry.label,
+				}, row)
+
+				local box = styled("TextBox", {
+					Size = UDim2.fromOffset(110, 24),
+					Position = UDim2.new(1, -176, 0, 4),
+					BackgroundColor3 = BG,
+					ClearTextOnFocus = false,
+					Text = tostring(entry.get()),
+				}, row)
+
+				local setButton = styled("TextButton", {
+					Size = UDim2.fromOffset(54, 24),
+					Position = UDim2.new(1, -60, 0, 4),
+					BackgroundColor3 = Color3.fromRGB(46, 160, 67),
+					Text = "Set",
+				}, row)
+
+				setButton.Activated:Connect(function()
+					local new = convert(box.Text, entry.get())
+					if new ~= nil then
+						sendToServer(entry, new)
+						entry.set(new) -- local preview; delete this line to only send
+					end
+					box.Text = tostring(entry.get())
+				end)
+			end
+		end
+	end
+
+	local function rescan()
+		results = scan()
+		draw()
+	end
+
+	-- Username or the start of it, not case sensitive
+	local function findPlayer(text)
+		local query = string.lower(text)
+		if query == "" then
+			return player
+		end
+		local matches = {}
+		for _, other in ipairs(Players:GetPlayers()) do
+			local name = string.lower(other.Name)
+			if name == query then
+				return other
+			end
+			if string.sub(name, 1, #query) == query then
+				table.insert(matches, other)
+			end
+		end
+		return #matches == 1 and matches[1] or nil
+	end
+
+	-- Does this object hold data of that player?
+	local function belongsTo(obj, target)
+		local id = tostring(target.UserId)
+		local current = obj
+		while current and current ~= game do
+			if current == target or current.Name == target.Name or current.Name == id then
+				return true
+			end
+			current = current.Parent
+		end
+		return false
+	end
+
+	-- Update every other rank field of the player, not just the main one
+	local function updateAllFields(target, rank)
+		local changed = 0
+		for _, entry in ipairs(scan()) do
+			if belongsTo(entry.target, target) then
+				local old = entry.get()
+				local name = string.lower(entry.kind == "Attribute" and entry.key or entry.target.Name)
+				if type(old) == "number" then
+					entry.set(rank.number)
+					changed += 1
+				elseif type(old) == "string" then
+					entry.set(rank.name)
+					changed += 1
+				elseif string.find(name, string.lower(rank.name), 1, true) then
+					entry.set(true) -- for example IsVIP when giving VIP
+					changed += 1
+				end
+			end
+		end
+		return changed
+	end
+
+	local openedByRank = {} -- what we opened for the previous rank
+	local openedGuis = {}
+
+	local function isRankGui(obj, rankName)
+		if not (obj:IsA("ScreenGui") or obj:IsA("GuiObject")) then
+			return false
+		end
+		local names = RANK_GUIS[rankName]
+		if names then
+			return table.find(names, obj.Name) ~= nil
+		end
+		return string.find(string.lower(obj.Name), string.lower(rankName), 1, true) ~= nil
+	end
+
+	-- Remember what was hidden, so the next rank can close it again
+	local function remember(obj)
+		if obj:IsA("ScreenGui") or obj:IsA("GuiObject") then
+			local property = obj:IsA("ScreenGui") and "Enabled" or "Visible"
+			if not obj[property] then
+				table.insert(openedByRank, { obj = obj, property = property })
+			end
+		end
+	end
+
+	local function openRankGui(rankName)
+		for _, gui in ipairs(openedGuis) do
+			pcall(hideGui, gui) -- also stops the scripts we started
+		end
+		for _, item in ipairs(openedByRank) do
+			item.obj[item.property] = false
+		end
+		table.clear(openedGuis)
+		table.clear(openedByRank)
+
+		-- GUIs kept in ReplicatedStorage are copied to the screen once
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("ScreenGui") and isRankGui(obj, rankName) and not playerGui:FindFirstChild(obj.Name) then
+				local copy = obj:Clone()
+				copy.Enabled = false
+				copy.Parent = playerGui
+			end
+		end
+
+		local matches = {}
+		for _, obj in ipairs(playerGui:GetDescendants()) do
+			if obj ~= screen and not obj:IsDescendantOf(screen) and isRankGui(obj, rankName) then
+				table.insert(matches, obj)
+			end
+		end
+
+		for _, obj in ipairs(matches) do
+			local current = obj
+			while current and current ~= playerGui do
+				remember(current)
+				current = current.Parent
+			end
+			for _, child in ipairs(obj:GetDescendants()) do
+				remember(child)
+			end
+
+			table.insert(openedGuis, obj)
+			local ok, err = pcall(showGui, obj) -- opens frames and starts the GUI's scripts
+			if not ok then
+				warn("[rank gui] " .. tostring(err))
+			end
+		end
+		return #matches
+	end
+
+	-- Changes the rank on YOUR client only
+	local function giveRank(rank)
+		local target = findPlayer(nameBox.Text)
+		if not target then
+			status.Text = "Player not found (or more than one match)"
+			return
+		end
+
+		local stats = target:FindFirstChild("leaderstats")
+		local value = stats and stats:FindFirstChild(RANK_NAME)
+		if value and value:IsA("ValueBase") then
+			value.Value = type(value.Value) == "string" and rank.name or rank.number
+		else
+			local old = target:GetAttribute(RANK_NAME)
+			target:SetAttribute(RANK_NAME, type(old) == "string" and rank.name or rank.number)
+		end
+
+		local changed = updateAllFields(target, rank)
+
+		-- Ask the server to give the rank. The server must check who is allowed
+		local remote = ReplicatedStorage:FindFirstChild(GIVE_REMOTE_NAME)
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(target, rank.name)
+		else
+			warn("RemoteEvent '" .. GIVE_REMOTE_NAME .. "' not found in ReplicatedStorage")
+		end
+		status.Text = target.Name .. " -> " .. rank.name .. " (" .. changed .. " fields)"
+		if target == player then
+			status.Text ..= ", GUIs: " .. openRankGui(rank.name)
+		end
+	end
+
+	-- Ranks page: rank name -> number
+	local drawCount = 0
+
+	local function drawRanks()
+		drawCount += 1
+		local thisDraw = drawCount
+		for _, child in ipairs(rankList:GetChildren()) do
+			if child:IsA("TextLabel") then
+				child:Destroy()
+			end
+		end
+
+		for _, child in ipairs(giveList:GetChildren()) do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+
+		local order = 0
+		local function line(text, isHeader)
+			order += 1
+			styled("TextLabel", {
+				Size = UDim2.new(1, -8, 0, 26),
+				LayoutOrder = order,
+				BackgroundTransparency = isHeader and 1 or 0,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = (isHeader and "" or "   ") .. text,
+			}, rankList)
+		end
+
+		local function section(title, ranks)
+			if #ranks == 0 then
+				return
+			end
+			table.sort(ranks, function(a, b)
+				return a.number < b.number
+			end)
+			line(title, true)
+			for _, rank in ipairs(ranks) do
+				line(rank.number .. "  =  " .. rank.name)
+				local button = styled("TextButton", {
+					Size = UDim2.new(1, -8, 0, 30),
+					LayoutOrder = order,
+					Text = rank.name .. " (" .. rank.number .. ")",
+				}, giveList)
+				button.Activated:Connect(function()
+					giveRank(rank)
+				end)
+			end
+		end
+
+		section("My list", table.clone(MANUAL_RANKS))
+
+		-- Tables like { VIP = 1 } or { [1] = "VIP" } inside rank modules
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("ModuleScript") and isRankName(obj.Name) then
+				local ok, data = pcall(require, obj)
+				if thisDraw ~= drawCount then
+					return
+				end
+				if ok and type(data) == "table" then
+					local function read(tbl, title, depth)
+						local ranks = {}
+						for key, value in pairs(tbl) do
+							if type(key) == "string" and type(value) == "number" then
+								table.insert(ranks, { name = key, number = value })
+							elseif type(key) == "number" and type(value) == "string" then
+								table.insert(ranks, { name = value, number = key })
+							elseif type(value) == "table" and depth < 3 then
+								read(value, title .. "." .. tostring(key), depth + 1)
+							end
+						end
+						section(title, ranks)
+					end
+					read(data, obj.Name, 1)
+				end
+			end
+		end
+
+		-- Roblox group roles, if the game belongs to a group
+		if game.CreatorType == Enum.CreatorType.Group then
+			local ok, info = pcall(function()
+				return GroupService:GetGroupInfoAsync(game.CreatorId)
+			end)
+			if thisDraw ~= drawCount then
+				return
+			end
+			if ok then
+				local ranks = {}
+				for _, role in ipairs(info.Roles) do
+					table.insert(ranks, { name = role.Name, number = role.Rank })
+				end
+				section("Group: " .. info.Name, ranks)
+			end
+		end
+
+		if order == 0 then
+			line("No ranks found. Add them to MANUAL_RANKS.", true)
+		end
+	end
+
+	-- GUI page (GUI Finder). Lists are built only on demand, to avoid lag and crashes
+	do
+		local MAX_ROWS = 150
+		local ON_COLOR = Color3.fromRGB(46, 160, 67)
+		local OFF_COLOR = Color3.fromRGB(200, 55, 55)
+
+		local guiSearch = styled("TextBox", {
+			Size = UDim2.new(1, -84, 0, 30),
+			PlaceholderText = "Search GUI...",
+			Text = "",
+			ClearTextOnFocus = false,
+		}, guiPage)
+
+		local refreshButton = styled("TextButton", {
+			Size = UDim2.fromOffset(76, 30),
+			Position = UDim2.new(1, -76, 0, 0),
+			Text = "Refresh",
+		}, guiPage)
+
+		local info = styled("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 20),
+			Position = UDim2.fromOffset(0, 32),
+			BackgroundTransparency = 1,
+			Text = "",
+		}, guiPage)
+
+		local guiList = create("ScrollingFrame", {
+			Size = UDim2.new(1, 0, 1, -54),
+			Position = UDim2.fromOffset(0, 54),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		}, guiPage)
+		create("UIListLayout", {
+			Padding = UDim.new(0, 4),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, guiList)
+
+		local expanded = setmetatable({}, { __mode = "k" })
+		local startedScripts = setmetatable({}, { __mode = "k" })
+		local rows = 0
+		local searchVersion = 0
+
+		local function property(obj)
+			return obj:IsA("LayerCollector") and "Enabled" or "Visible"
+		end
+
+		local function guiChildren(obj, result)
+			result = result or {}
+			for _, child in ipairs(obj:GetChildren()) do
+				if child:IsA("GuiObject") then
+					table.insert(result, child)
+				elseif child:IsA("Folder") then
+					guiChildren(child, result)
+				end
+			end
+			return result
+		end
+
+		local function matches(obj, query)
+			return string.find(string.lower(obj.Name), query, 1, true) ~= nil
+		end
+
+		local function hasMatch(obj, query)
+			if matches(obj, query) then
+				return true
+			end
+			for _, child in ipairs(guiChildren(obj)) do
+				if hasMatch(child, query) then
+					return true
+				end
+			end
+			return false
+		end
+
+		local function isShown(obj)
+			local current = obj
+			while current and current ~= playerGui and current ~= workspace do
+				if current:IsA("GuiObject") or current:IsA("LayerCollector") then
+					if not current[property(current)] then
+						return false
+					end
+				end
+				current = current.Parent
+			end
+			return true
+		end
+
+		local function fixHidden(obj)
+			local scale = obj:FindFirstChildOfClass("UIScale")
+			if scale and scale.Scale < 0.05 then
+				scale.Scale = 1
+			end
+			if obj:IsA("CanvasGroup") and obj.GroupTransparency > 0.95 then
+				obj.GroupTransparency = 0
+			end
+		end
+
+		-- Move a frame to the middle if it has no size or is off screen
+		local function bringToScreen(frame)
+			local gui = frame:FindFirstAncestorWhichIsA("LayerCollector")
+			if not gui or not gui:IsA("ScreenGui") then
+				return
+			end
+			local area = gui.AbsoluteSize
+			local position, size = frame.AbsolutePosition, frame.AbsoluteSize
+			local tooSmall = size.X < 2 or size.Y < 2
+			local outside = position.X + size.X <= 0 or position.Y + size.Y <= 0
+				or position.X >= area.X or position.Y >= area.Y
+			if tooSmall then
+				frame.Size = UDim2.fromScale(0.4, 0.4)
+			end
+			if tooSmall or outside then
+				frame.AnchorPoint = Vector2.new(0.5, 0.5)
+				frame.Position = UDim2.fromScale(0.5, 0.5)
+			end
+		end
+
+		local function startScripts(obj)
+			local root = obj:IsA("LayerCollector") and obj
+				or obj:FindFirstAncestorWhichIsA("LayerCollector") or obj
+			local started = startedScripts[obj] or {}
+			for _, item in ipairs(root:GetDescendants()) do
+				local isClient = item:IsA("LocalScript")
+					or (item:IsA("Script") and item.RunContext == Enum.RunContext.Client)
+				if isClient and not item.Enabled then
+					item.Enabled = true
+					table.insert(started, item)
+				end
+			end
+			startedScripts[obj] = started
+		end
+
+		function showGui(obj)
+			local frames = {}
+			local current = obj
+			while current and current ~= playerGui and current ~= workspace do
+				if current:IsA("GuiObject") then
+					current.Visible = true
+					fixHidden(current)
+					table.insert(frames, current)
+				elseif current:IsA("LayerCollector") then
+					current.Enabled = true
+					if current:IsA("ScreenGui") then
+						current.DisplayOrder = math.max(current.DisplayOrder, screen.DisplayOrder - 1)
+					end
+				end
+				current = current.Parent
+			end
+
+			if obj:IsA("LayerCollector") then
+				local children = guiChildren(obj)
+				local anyVisible = false
+				for _, child in ipairs(children) do
+					anyVisible = anyVisible or child.Visible
+				end
+				for _, child in ipairs(children) do
+					if not anyVisible then
+						child.Visible = true
+					end
+					if child.Visible then
+						fixHidden(child)
+						table.insert(frames, child)
+					end
+				end
+			end
+
+			startScripts(obj)
+			task.wait()
+			for _, frame in ipairs(frames) do
+				if frame.Parent then
+					bringToScreen(frame)
+				end
+			end
+		end
+
+		function hideGui(obj)
+			obj[property(obj)] = false
+			for _, item in ipairs(startedScripts[obj] or {}) do
+				item.Enabled = false
+			end
+			startedScripts[obj] = nil
+		end
+
+		local function addTree(obj, depth, query)
+			if rows >= MAX_ROWS then
+				return
+			end
+			rows += 1
+			local children = guiChildren(obj)
+			local indent = math.min(depth, 6) * 14
+
+			local row = create("Frame", {
+				Size = UDim2.new(1, -8, 0, 30),
+				BackgroundColor3 = BG_LIGHT,
+				BorderSizePixel = 0,
+				LayoutOrder = rows,
+			}, guiList)
+
+			local arrow = styled("TextButton", {
+				Size = UDim2.fromOffset(22, 30),
+				Position = UDim2.fromOffset(indent, 0),
+				BackgroundTransparency = 1,
+				Text = #children == 0 and "" or (expanded[obj] and "v" or ">"),
+			}, row)
+
+			styled("TextLabel", {
+				Size = UDim2.new(1, -(indent + 86), 1, 0),
+				Position = UDim2.fromOffset(indent + 24, 0),
+				BackgroundTransparency = 1,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = obj.Name .. "  [" .. obj.ClassName .. "]",
+			}, row)
+
+			local shown = isShown(obj)
+			local toggle = styled("TextButton", {
+				Size = UDim2.fromOffset(52, 22),
+				Position = UDim2.new(1, -58, 0, 4),
+				BackgroundColor3 = shown and ON_COLOR or OFF_COLOR,
+				Text = shown and "ON" or "OFF",
+			}, row)
+
+			arrow.Activated:Connect(function()
+				expanded[obj] = not expanded[obj] or nil
+				refreshGuis()
+			end)
+
+			toggle.Activated:Connect(function()
+				if not obj.Parent then
+					refreshGuis()
+					return
+				end
+				local ok, err = pcall(isShown(obj) and hideGui or showGui, obj)
+				if not ok then
+					warn("[gui page] " .. tostring(err))
+				end
+				refreshGuis()
+			end)
+
+			for _, child in ipairs(children) do
+				local show
+				if query ~= "" and not matches(obj, query) then
+					show = hasMatch(child, query)
+				else
+					show = expanded[obj]
+				end
+				if show then
+					addTree(child, depth + 1, query)
+				end
+			end
+		end
+
+		function refreshGuis()
+			for _, child in ipairs(guiList:GetChildren()) do
+				if child:IsA("Frame") then
+					child:Destroy()
+				end
+			end
+
+			local found = {}
+			for _, container in ipairs({ playerGui, workspace }) do
+				for _, obj in ipairs(container:GetDescendants()) do
+					if obj:IsA("LayerCollector") and obj ~= screen then
+						table.insert(found, obj)
+					end
+				end
+			end
+			table.sort(found, function(a, b)
+				return string.lower(a.Name) < string.lower(b.Name)
+			end)
+
+			rows = 0
+			local query = string.lower(guiSearch.Text)
+			for _, gui in ipairs(found) do
+				if rows >= MAX_ROWS then
+					break
+				end
+				if query == "" or hasMatch(gui, query) then
+					addTree(gui, 0, query)
+				end
+			end
+
+			info.Text = #found .. " GUIs" .. (rows >= MAX_ROWS and " (first " .. MAX_ROWS .. " rows, use search)" or "")
+		end
+
+		refreshButton.Activated:Connect(function()
+			refreshGuis()
+		end)
+
+		-- Wait until typing stops
+		guiSearch:GetPropertyChangedSignal("Text"):Connect(function()
+			searchVersion += 1
+			local version = searchVersion
+			task.delay(0.3, function()
+				if version == searchVersion then
+					refreshGuis()
+				end
+			end)
+		end)
+	end
+
+	local currentPage = "find"
+
+	local function showPage(page)
+		currentPage = page
+		list.Visible = page == "find"
+		search.Visible = page == "find"
+		scanButton.Visible = page == "find"
+		rankList.Visible = page == "ranks"
+		givePage.Visible = page == "give"
+		guiPage.Visible = page == "gui"
+		guiPageButton.Text = page == "gui" and "Back" or "GUI"
+		pageButton.Text = page == "ranks" and "Back" or "Ranks"
+		giveButton.Text = page == "give" and "Back" or "Give"
+		if page == "find" then
+			rescan()
+		elseif page == "gui" then
+			refreshGuis()
+		else
+			drawRanks()
+		end
+	end
+
+	pageButton.Activated:Connect(function()
+		showPage(currentPage == "ranks" and "find" or "ranks")
+	end)
+	giveButton.Activated:Connect(function()
+		showPage(currentPage == "give" and "find" or "give")
+	end)
+
+	guiPageButton.Activated:Connect(function()
+		showPage(currentPage == "gui" and "find" or "gui")
+	end)
+
+	scanButton.Activated:Connect(rescan)
+	search:GetPropertyChangedSignal("Text"):Connect(draw)
+
+	local closeRank = styled("TextButton", {
+		Size = UDim2.fromOffset(26, 22),
+		Position = UDim2.fromOffset(8, 5),
+		Text = "X",
+	}, window)
+
+	rescan()
+
+	return {
+		closeButton = closeRank,
+		setVisible = function(visible)
+			local wasVisible = window.Visible
+			window.Visible = visible
+			if visible and not wasVisible and currentPage == "find" then
+				rescan()
+			end
+		end,
+		destroy = function()
+			dragMoved:Disconnect()
+			dragEnded:Disconnect()
+			screen:Destroy()
+		end,
+	}
+end
+
+-- ===== Page 3 (arrow, second click): omertlv admin =====
+-- הפאנל עצמו. פונקציה ולא טקסט, ולכן עמוד 3 עובד גם בלי loadstring
+function PAGE3_RUN()
+--[[
+	omertlv admin
+	Client-only admin panel (LocalScript / in-game executor)
+	F2 = open / close      ;  = jump to the command bar
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
+local TeleportService = game:GetService("TeleportService")
+
+local OPEN_KEY = Enum.KeyCode.F2
+local BAR_KEY = Enum.KeyCode.Semicolon
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- running the script twice replaces the old panel
+if _G.omertlvAdminClose then
+	pcall(_G.omertlvAdminClose)
+end
+
+local C = {
+	bg = Color3.fromRGB(10, 10, 12),
+	panel = Color3.fromRGB(18, 18, 21),
+	row = Color3.fromRGB(24, 24, 28),
+	hover = Color3.fromRGB(38, 38, 44),
+	line = Color3.fromRGB(46, 46, 54),
+	text = Color3.fromRGB(240, 240, 244),
+	dim = Color3.fromRGB(150, 150, 162),
+	bad = Color3.fromRGB(255, 95, 95),
+}
+local accent = Color3.fromRGB(255, 255, 255)
+
+---------------------------------------------------------------- state
+
+local commands = {} -- ordered list
+local lookup = {} -- name / alias -> command
+local active = {} -- toggle key -> cleanup function
+local globalConns = {}
+local waypoints, binds, localParts = {}, {}, {}
+local lastDeath, lastTeleport, lastLine
+local startedAt = os.clock()
+local flySpeed = 60
+
+local original = {
+	Gravity = workspace.Gravity,
+	FOV = 70,
+	MaxZoom = player.CameraMaxZoomDistance,
+	MinZoom = player.CameraMinZoomDistance,
+	Occlusion = player.DevCameraOcclusionMode,
+	ClockTime = Lighting.ClockTime,
+	Brightness = Lighting.Brightness,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient,
+	FogStart = Lighting.FogStart,
+	FogEnd = Lighting.FogEnd,
+	FogColor = Lighting.FogColor,
+	GlobalShadows = Lighting.GlobalShadows,
+	Exposure = Lighting.ExposureCompensation,
+}
+
+local function track(conn)
+	table.insert(globalConns, conn)
+	return conn
+end
+
+local function stop(key)
+	local cleanup = active[key]
+	if cleanup then
+		active[key] = nil
+		pcall(cleanup)
+		return true
+	end
+	return false
+end
+
+local function start(key, cleanup)
+	stop(key)
+	active[key] = cleanup
+end
+
+local function fail(msg)
+	error(msg, 0)
+end
+
+local function getChar()
+	local char = player.Character
+	if not char then
+		fail("אין דמות כרגע")
+	end
+	return char
+end
+
+local function getHum(): Humanoid
+	local hum = getChar():FindFirstChildOfClass("Humanoid")
+	if not hum then
+		fail("לא נמצא Humanoid")
+	end
+	return hum
+end
+
+local function getRoot(): BasePart
+	local root = getChar():FindFirstChild("HumanoidRootPart")
+	if not root then
+		fail("לא נמצא HumanoidRootPart")
+	end
+	return root
+end
+
+-- versions that never throw, for per-frame loops
+local function tryHum(): Humanoid?
+	local char = player.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function tryRoot(): BasePart?
+	local char = player.Character
+	return char and char:FindFirstChild("HumanoidRootPart") :: any
+end
+
+local function camera(): Camera
+	return workspace.CurrentCamera
+end
+
+local function num(value, default)
+	if value == nil or value == "" then
+		if default == nil then
+			fail("חסר מספר")
+		end
+		return default
+	end
+	local n = tonumber(value)
+	if not n or n ~= n or math.abs(n) == math.huge then
+		fail("זה לא מספר תקין: " .. tostring(value))
+	end
+	return n
+end
+
+local namedColors = {
+	red = Color3.fromRGB(255, 60, 60),
+	green = Color3.fromRGB(70, 230, 110),
+	blue = Color3.fromRGB(70, 130, 255),
+	yellow = Color3.fromRGB(255, 220, 70),
+	orange = Color3.fromRGB(255, 150, 50),
+	purple = Color3.fromRGB(165, 90, 255),
+	pink = Color3.fromRGB(255, 120, 200),
+	cyan = Color3.fromRGB(80, 230, 255),
+	white = Color3.fromRGB(255, 255, 255),
+	black = Color3.fromRGB(15, 15, 15),
+	gray = Color3.fromRGB(130, 130, 130),
+}
+
+local function parseColor(args)
+	local named = args[1] and namedColors[string.lower(args[1])]
+	if named then
+		return named
+	end
+	if not args[3] then
+		fail("צבע: שם באנגלית (red) או שלושה מספרים")
+	end
+	local function channel(v)
+		return math.clamp(num(v), 0, 255)
+	end
+	return Color3.fromRGB(channel(args[1]), channel(args[2]), channel(args[3]))
+end
+
+local function findPlayer(text)
+	if not text then
+		fail("חסר שם שחקן")
+	end
+	text = string.lower(text)
+	if text == "me" then
+		return player
+	end
+	for _, p in Players:GetPlayers() do
+		if string.sub(string.lower(p.Name), 1, #text) == text then
+			return p
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		if string.sub(string.lower(p.DisplayName), 1, #text) == text then
+			return p
+		end
+	end
+	return fail("לא נמצא שחקן: " .. text)
+end
+
+local function rootOf(p): BasePart
+	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		fail("לשחקן הזה אין דמות כרגע")
+	end
+	return root
+end
+
+local function teleport(cf)
+	local root = getRoot()
+	lastTeleport = root.CFrame
+	root.CFrame = cf
+	root.AssemblyLinearVelocity = Vector3.zero
+end
+
+local function bodyParts()
+	local list = {}
+	local char = player.Character
+	if char then
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+				table.insert(list, d)
+			end
+		end
+	end
+	return list
+end
+
+-- Movement direction relative to where the camera looks. Uses MoveDirection,
+-- so it works with a keyboard, a gamepad and the mobile thumbstick.
+local function cameraMove()
+	local hum = tryHum()
+	local cam = camera().CFrame
+	local dir = Vector3.zero
+	if hum then
+		local move = hum.MoveDirection
+		local right = cam.RightVector
+		local flatForward = Vector3.yAxis:Cross(right)
+		dir = cam.LookVector * move:Dot(flatForward) + right * move:Dot(right)
+	end
+	if not UIS:GetFocusedTextBox() then
+		if UIS:IsKeyDown(Enum.KeyCode.E) or UIS:IsKeyDown(Enum.KeyCode.Space) then
+			dir += Vector3.yAxis
+		end
+		if UIS:IsKeyDown(Enum.KeyCode.Q) then
+			dir -= Vector3.yAxis
+		end
+	end
+	return dir
+end
+
+local function newEffect(className, name)
+	local old = Lighting:FindFirstChild(name)
+	if old then
+		return old
+	end
+	local effect = Instance.new(className)
+	effect.Name = name
+	effect.Parent = Lighting
+	return effect
+end
+
+local function dropEffect(name)
+	local old = Lighting:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+end
+
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+	return c
+end
+
+local function make(className, props, parent): any
+	local inst = Instance.new(className)
+	for k, v in props do
+		(inst :: any)[k] = v
+	end
+	inst.Parent = parent
+	return inst
+end
+
+---------------------------------------------------------------- window
+
+local gui = make("ScreenGui", {
+	Name = "omertlvAdmin",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 1000,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, playerGui)
+
+local window = make("Frame", {
+	Name = "Window",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(0.92, 0, 0.8, 0),
+	BackgroundColor3 = C.bg,
+	BorderSizePixel = 0,
+	Active = true,
+}, gui)
+corner(window, 12)
+make("UISizeConstraint", { MaxSize = Vector2.new(500, 440), MinSize = Vector2.new(260, 200) }, window)
+make("UIStroke", { Color = C.line, Thickness = 1 }, window)
+
+local topBar = make("Frame", {
+	Size = UDim2.new(1, 0, 0, 42),
+	BackgroundTransparency = 1,
+	Active = true,
+}, window)
+
+local title = make("TextLabel", {
+	Position = UDim2.fromOffset(16, 0),
+	Size = UDim2.new(1, -160, 1, 0),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "omertlv admin",
+	TextSize = 17,
+	TextColor3 = accent,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, topBar)
+
+local function topButton(text, offset)
+	local b = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, offset, 0.5, 0),
+		Size = UDim2.fromOffset(30, 28),
+		BackgroundColor3 = C.row,
+		AutoButtonColor = true,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBold,
+		Text = text,
+		TextSize = 15,
+		TextColor3 = C.text,
+	}, topBar)
+	corner(b, 7)
+	return b
+end
+local closeButton = topButton("X", -10)
+local hideButton = topButton("-", -46)
+local rankButton = topButton("Rank", -82)
+rankButton.Size = UDim2.fromOffset(56, 28)
+
+local bar = make("TextBox", {
+	Position = UDim2.fromOffset(12, 44),
+	Size = UDim2.new(1, -24, 0, 38),
+	BackgroundColor3 = C.panel,
+	BorderSizePixel = 0,
+	ClearTextOnFocus = false,
+	Font = Enum.Font.Code,
+	PlaceholderText = "speed 50",
+	PlaceholderColor3 = C.dim,
+	Text = "",
+	TextSize = 16,
+	TextColor3 = C.text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, window)
+corner(bar, 8)
+make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, bar)
+make("UIStroke", { Color = C.line, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, bar)
+
+local list = make("ScrollingFrame", {
+	Position = UDim2.fromOffset(12, 90),
+	Size = UDim2.new(1, -24, 1, -122),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 4,
+	ScrollBarImageColor3 = C.dim,
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, window)
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+
+local footer = make("TextLabel", {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 16, 1, -6),
+	Size = UDim2.new(1, -32, 0, 20),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "",
+	TextSize = 12,
+	TextColor3 = C.dim,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, window)
+
+-- small round button that reopens the panel (phones have no F2)
+local openButton = make("TextButton", {
+	Position = UDim2.new(0, 12, 0.35, 0),
+	Size = UDim2.fromOffset(46, 46),
+	BackgroundColor3 = C.bg,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "OA",
+	TextSize = 16,
+	TextColor3 = accent,
+	Visible = false,
+}, gui)
+corner(openButton, 23)
+make("UIStroke", { Color = C.line, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, openButton)
+
+local toastHolder = make("Frame", {
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -14, 1, -14),
+	Size = UDim2.new(0, 280, 1, -28),
+	BackgroundTransparency = 1,
+}, gui)
+make("UIListLayout", {
+	Padding = UDim.new(0, 6),
+	VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, toastHolder)
+
+local toastOrder = 0
+local function notify(text, isError)
+	toastOrder += 1
+	local toast = make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = C.bg,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamMedium,
+		Text = tostring(text),
+		TextSize = 14,
+		TextWrapped = true,
+		TextColor3 = if isError then C.bad else C.text,
+		LayoutOrder = toastOrder,
+	}, toastHolder)
+	corner(toast, 8)
+	make("UIStroke", { Color = if isError then C.bad else C.line, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, toast)
+	make("UIPadding", {
+		PaddingTop = UDim.new(0, 9),
+		PaddingBottom = UDim.new(0, 9),
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+	}, toast)
+	task.delay(math.clamp(2.5 + #tostring(text) / 40, 3, 10), function()
+		local tween = TweenService:Create(toast, TweenInfo.new(0.25), { BackgroundTransparency = 1, TextTransparency = 1 })
+		tween:Play()
+		tween.Completed:Wait()
+		toast:Destroy()
+	end)
+end
+
+local function setOpen(open)
+	window.Visible = open
+	openButton.Visible = not open
+end
+
+local function makeDraggable(handle, target)
+	local dragInput, dragStart, startPos
+	track(handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput, dragStart, startPos = input, input.Position, target.Position
+		end
+	end))
+	track(UIS.InputChanged:Connect(function(input)
+		if not dragInput then
+			return
+		end
+		if input == dragInput or (input.UserInputType == Enum.UserInputType.MouseMovement
+			and dragInput.UserInputType == Enum.UserInputType.MouseButton1) then
+			local d = input.Position - dragStart
+			target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end))
+	track(UIS.InputEnded:Connect(function(input)
+		if input == dragInput then
+			dragInput = nil
+		end
+	end))
+end
+makeDraggable(topBar, window)
+makeDraggable(openButton, openButton)
+
+-- the small logo spins while the panel is hidden
+local LOGO_SPIN = 120 -- degrees per second
+track(RunService.RenderStepped:Connect(function(dt)
+	openButton.Rotation = if openButton.Visible then (openButton.Rotation + LOGO_SPIN * dt) % 360 else 0
+end))
+
+---------------------------------------------------------------- command runner
+
+local function cmd(names, usage, desc, fn)
+	local command = { names = names, usage = usage, desc = desc, fn = fn }
+	for _, name in names do
+		assert(not lookup[name], "duplicate command: " .. name)
+		lookup[name] = command
+	end
+	table.insert(commands, command)
+end
+
+local function run(line, silent)
+	line = string.match(line, "^%s*;?%s*(.-)%s*$") or ""
+	if line == "" then
+		return
+	end
+	local args = string.split((string.gsub(line, "%s+", " ")), " ")
+	local name = string.lower(table.remove(args, 1) :: string)
+	local command = lookup[name]
+	if not command then
+		notify("אין פקודה בשם " .. name, true)
+		return
+	end
+	if name ~= "again" then
+		lastLine = line
+	end
+	local ok, result = pcall(command.fn, args)
+	if not ok then
+		notify(result, true)
+	elseif result ~= false and not silent then
+		notify(result or ("בוצע: " .. line))
+	end
+end
+
+---------------------------------------------------------------- 1. movement
+
+local defaultSpeed, defaultJumpPower, defaultJumpHeight, defaultHip, defaultSlope = 16, 50, 7.2, 2, 89
+local function readDefaults(hum)
+	defaultSpeed, defaultJumpPower, defaultJumpHeight = hum.WalkSpeed, hum.JumpPower, hum.JumpHeight
+	defaultHip, defaultSlope = hum.HipHeight, hum.MaxSlopeAngle
+end
+
+cmd({ "speed", "ws" }, "[מספר]", "מהירות הליכה", function(a)
+	getHum().WalkSpeed = num(a[1], 50)
+end)
+cmd({ "unspeed", "unws" }, "", "מהירות רגילה", function()
+	stop("loopspeed")
+	getHum().WalkSpeed = defaultSpeed
+end)
+cmd({ "loopspeed", "loopws" }, "[מספר]", "מהירות שנשארת גם אחרי מוות", function(a)
+	local value = num(a[1], 50)
+	local conn = RunService.Heartbeat:Connect(function()
+		local hum = tryHum()
+		if hum then
+			hum.WalkSpeed = value
+		end
+	end)
+	start("loopspeed", function()
+		conn:Disconnect()
+		local hum = tryHum()
+		if hum then
+			hum.WalkSpeed = defaultSpeed
+		end
+	end)
+end)
+cmd({ "unloopspeed", "unloopws" }, "", "מבטל מהירות קבועה", function()
+	stop("loopspeed")
+end)
+cmd({ "jump", "jp" }, "[מספר]", "כוח קפיצה", function(a)
+	local hum = getHum()
+	local power = num(a[1], 100)
+	if hum.UseJumpPower then
+		hum.JumpPower = power
+	else
+		hum.JumpHeight = power ^ 2 / (2 * workspace.Gravity)
+	end
+end)
+cmd({ "unjump", "unjp" }, "", "קפיצה רגילה", function()
+	local hum = getHum()
+	if hum.UseJumpPower then
+		hum.JumpPower = defaultJumpPower
+	else
+		hum.JumpHeight = defaultJumpHeight
+	end
+end)
+cmd({ "jumpnow" }, "", "קופץ פעם אחת", function()
+	getHum():ChangeState(Enum.HumanoidStateType.Jumping)
+end)
+cmd({ "highjump" }, "[כוח]", "זינוק גבוה למעלה", function(a)
+	local root = getRoot()
+	getHum():ChangeState(Enum.HumanoidStateType.Jumping)
+	root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, num(a[1], 150), root.AssemblyLinearVelocity.Z)
+end)
+cmd({ "dash" }, "[כוח]", "זינוק קדימה", function(a)
+	local root = getRoot()
+	root.AssemblyLinearVelocity = root.CFrame.LookVector * num(a[1], 150) + Vector3.new(0, 25, 0)
+end)
+cmd({ "infjump" }, "", "קפיצות באוויר בלי סוף", function()
+	local conn = UIS.JumpRequest:Connect(function()
+		local hum = tryHum()
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end)
+	start("infjump", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "uninfjump" }, "", "מבטל קפיצות באוויר", function()
+	stop("infjump")
+end)
+cmd({ "bhop" }, "", "קפיצה אוטומטית בזמן הליכה", function()
+	local conn = RunService.Heartbeat:Connect(function()
+		local hum = tryHum()
+		if hum and hum.MoveDirection.Magnitude > 0 and hum.FloorMaterial ~= Enum.Material.Air then
+			hum.Jump = true
+		end
+	end)
+	start("bhop", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "unbhop" }, "", "מבטל קפיצה אוטומטית", function()
+	stop("bhop")
+end)
+cmd({ "hipheight", "hip" }, "[מספר]", "גובה ריחוף מהרצפה", function(a)
+	getHum().HipHeight = num(a[1], 10)
+end)
+cmd({ "unhipheight", "unhip" }, "", "גובה רגיל", function()
+	getHum().HipHeight = defaultHip
+end)
+cmd({ "gravity", "grav" }, "[מספר]", "כוח משיכה", function(a)
+	workspace.Gravity = num(a[1], 60)
+end)
+cmd({ "ungravity", "ungrav" }, "", "כוח משיכה רגיל", function()
+	workspace.Gravity = original.Gravity
+end)
+cmd({ "moon" }, "", "כוח משיכה של ירח", function()
+	workspace.Gravity = 32
+end)
+
+cmd({ "fly" }, "[מהירות]", "תעופה. למעלה E, למטה Q", function(a)
+	flySpeed = num(a[1], flySpeed)
+	stop("fly")
+	local root, hum = getRoot(), getHum()
+	local att = make("Attachment", { Name = "omertlvFly" }, root)
+	local vel = make("LinearVelocity", {
+		Attachment0 = att,
+		MaxForce = math.huge,
+		VectorVelocity = Vector3.zero,
+		RelativeTo = Enum.ActuatorRelativeTo.World,
+	}, root)
+	local align = make("AlignOrientation", {
+		Mode = Enum.OrientationAlignmentMode.OneAttachment,
+		Attachment0 = att,
+		MaxTorque = math.huge,
+		Responsiveness = 50,
+		CFrame = root.CFrame.Rotation,
+	}, root)
+	hum.PlatformStand = true
+	local conn = RunService.RenderStepped:Connect(function()
+		vel.VectorVelocity = cameraMove() * flySpeed
+		align.CFrame = camera().CFrame.Rotation
+	end)
+	start("fly", function()
+		conn:Disconnect()
+		vel:Destroy()
+		align:Destroy()
+		att:Destroy()
+		hum.PlatformStand = false
+	end)
+end)
+cmd({ "unfly" }, "", "מפסיק לעוף", function()
+	stop("fly")
+end)
+cmd({ "flyspeed" }, "[מספר]", "מהירות התעופה", function(a)
+	flySpeed = num(a[1], 60)
+end)
+cmd({ "noclip" }, "", "עובר דרך קירות", function()
+	local changed = {}
+	local conn = RunService.Stepped:Connect(function()
+		local char = player.Character
+		if not char then
+			return
+		end
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") and d.CanCollide then
+				changed[d] = true
+				d.CanCollide = false
+			end
+		end
+	end)
+	start("noclip", function()
+		conn:Disconnect()
+		for part in changed do
+			part.CanCollide = true
+		end
+	end)
+end)
+cmd({ "clip", "unnoclip" }, "", "מבטל מעבר דרך קירות", function()
+	stop("noclip")
+end)
+cmd({ "float" }, "", "רצפה בלתי נראית מתחתיך", function()
+	stop("float")
+	local root, hum = getRoot(), getHum()
+	local offset = root.Size.Y / 2 + hum.HipHeight + 0.5
+	if hum.RigType == Enum.HumanoidRigType.R6 then
+		offset += 2
+	end
+	local y = root.Position.Y - offset
+	local part = make("Part", {
+		Anchored = true,
+		Transparency = 1,
+		Size = Vector3.new(8, 1, 8),
+		Position = Vector3.new(root.Position.X, y, root.Position.Z),
+	}, workspace)
+	local conn = RunService.Heartbeat:Connect(function()
+		local r = tryRoot()
+		if r then
+			part.Position = Vector3.new(r.Position.X, y, r.Position.Z)
+		end
+	end)
+	start("float", function()
+		conn:Disconnect()
+		part:Destroy()
+	end)
+end)
+cmd({ "unfloat" }, "", "מוריד את הרצפה", function()
+	stop("float")
+end)
+cmd({ "slowfall" }, "[מהירות]", "נפילה איטית", function(a)
+	local limit = -math.abs(num(a[1], 12))
+	local conn = RunService.Heartbeat:Connect(function()
+		local root = tryRoot()
+		if root and root.AssemblyLinearVelocity.Y < limit then
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(v.X, limit, v.Z)
+		end
+	end)
+	start("slowfall", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "unslowfall" }, "", "נפילה רגילה", function()
+	stop("slowfall")
+end)
+cmd({ "spin" }, "[מהירות]", "הדמות מסתובבת", function(a)
+	local speed = num(a[1], 10)
+	local conn = RunService.Heartbeat:Connect(function(dt)
+		local root = tryRoot()
+		if root then
+			root.CFrame *= CFrame.Angles(0, speed * dt, 0)
+		end
+	end)
+	start("spin", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "unspin" }, "", "מפסיק להסתובב", function()
+	stop("spin")
+end)
+cmd({ "sit" }, "", "יושב", function()
+	getHum().Sit = true
+end)
+cmd({ "stand", "unsit" }, "", "קם", function()
+	local hum = getHum()
+	hum.Sit = false
+	hum.PlatformStand = false
+	hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+end)
+cmd({ "lay" }, "", "נשכב", function()
+	local hum, root = getHum(), getRoot()
+	hum.Sit = true
+	task.wait(0.1)
+	root.CFrame *= CFrame.Angles(math.rad(90), 0, 0)
+end)
+cmd({ "trip" }, "", "נופל על הרצפה", function()
+	getHum():ChangeState(Enum.HumanoidStateType.FallingDown)
+end)
+cmd({ "freeze" }, "", "מקפיא אותך במקום", function()
+	stop("freeze")
+	local root = getRoot()
+	root.Anchored = true
+	start("freeze", function()
+		root.Anchored = false
+	end)
+end)
+cmd({ "unfreeze", "thaw" }, "", "מבטל הקפאה", function()
+	stop("freeze")
+end)
+cmd({ "norotate" }, "", "הדמות לא מסתובבת לכיוון ההליכה", function()
+	getHum().AutoRotate = false
+end)
+cmd({ "rotate" }, "", "סיבוב רגיל", function()
+	getHum().AutoRotate = true
+end)
+cmd({ "autowalk" }, "", "הולך לבד קדימה", function()
+	stop("autowalk")
+	RunService:BindToRenderStep("omertlvAutoWalk", Enum.RenderPriority.Character.Value + 1, function()
+		local hum = tryHum()
+		if hum then
+			hum:Move(Vector3.new(0, 0, -1), true)
+		end
+	end)
+	start("autowalk", function()
+		RunService:UnbindFromRenderStep("omertlvAutoWalk")
+	end)
+end)
+cmd({ "unautowalk" }, "", "מפסיק ללכת לבד", function()
+	stop("autowalk")
+end)
+cmd({ "slope" }, "[מעלות]", "שיפוע מקסימלי לטיפוס", function(a)
+	getHum().MaxSlopeAngle = math.clamp(num(a[1], 89), 0, 89)
+end)
+cmd({ "unslope" }, "", "שיפוע רגיל", function()
+	getHum().MaxSlopeAngle = defaultSlope
+end)
+
+---------------------------------------------------------------- 2. teleport
+
+cmd({ "goto", "to" }, "[שחקן]", "עובר לשחקן", function(a)
+	teleport(rootOf(findPlayer(a[1])).CFrame * CFrame.new(0, 0, 4))
+end)
+cmd({ "tp" }, "[x] [y] [z]", "עובר לנקודה במפה", function(a)
+	teleport(CFrame.new(num(a[1]), num(a[2]), num(a[3])))
+end)
+cmd({ "up" }, "[מספר]", "עולה למעלה", function(a)
+	teleport(getRoot().CFrame + Vector3.new(0, num(a[1], 50), 0))
+end)
+cmd({ "down" }, "[מספר]", "יורד למטה", function(a)
+	teleport(getRoot().CFrame - Vector3.new(0, num(a[1], 10), 0))
+end)
+cmd({ "forward", "thru" }, "[מספר]", "עובר קדימה", function(a)
+	teleport(getRoot().CFrame * CFrame.new(0, 0, -num(a[1], 10)))
+end)
+cmd({ "backward" }, "[מספר]", "עובר אחורה", function(a)
+	teleport(getRoot().CFrame * CFrame.new(0, 0, num(a[1], 10)))
+end)
+cmd({ "spawn" }, "", "חוזר לנקודת ההתחלה", function()
+	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if not spawnPart then
+		fail("אין SpawnLocation במפה")
+	end
+	teleport(spawnPart.CFrame + Vector3.new(0, 5, 0))
+end)
+cmd({ "deathback", "back" }, "", "חוזר למקום שבו מתת", function()
+	if not lastDeath then
+		fail("עוד לא מתת")
+	end
+	teleport(lastDeath)
+end)
+cmd({ "tpback" }, "", "חוזר למקום שלפני השיגור", function()
+	if not lastTeleport then
+		fail("עוד לא השתגרת")
+	end
+	teleport(lastTeleport)
+end)
+cmd({ "setwp" }, "[שם]", "שומר את המקום הנוכחי", function(a)
+	waypoints[string.lower(a[1] or "home")] = getRoot().CFrame
+end)
+cmd({ "wp" }, "[שם]", "עובר למקום שמור", function(a)
+	local cf = waypoints[string.lower(a[1] or "home")]
+	if not cf then
+		fail("אין מקום שמור בשם הזה")
+	end
+	teleport(cf)
+end)
+cmd({ "delwp" }, "[שם]", "מוחק מקום שמור", function(a)
+	waypoints[string.lower(a[1] or "home")] = nil
+end)
+cmd({ "listwp", "wps" }, "", "מראה את כל המקומות השמורים", function()
+	local names = {}
+	for name in waypoints do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return if #names > 0 then table.concat(names, ", ") else "אין מקומות שמורים"
+end)
+cmd({ "clearwp" }, "", "מוחק את כל המקומות", function()
+	table.clear(waypoints)
+end)
+cmd({ "clicktp" }, "", "שיגור בלחיצה. במחשב עם Ctrl", function()
+	local mouse = player:GetMouse()
+	local conn = mouse.Button1Down:Connect(function()
+		if UIS.KeyboardEnabled and not UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+			return
+		end
+		local root = tryRoot()
+		if root and mouse.Target then
+			teleport(CFrame.new(mouse.Hit.Position + Vector3.new(0, 4, 0)) * root.CFrame.Rotation)
+		end
+	end)
+	start("clicktp", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "unclicktp" }, "", "מבטל שיגור בלחיצה", function()
+	stop("clicktp")
+end)
+cmd({ "pos" }, "", "מראה איפה אתה נמצא", function()
+	local p = getRoot().Position
+	return string.format("%.1f  %.1f  %.1f", p.X, p.Y, p.Z)
+end)
+cmd({ "distance", "dist" }, "[שחקן]", "מרחק משחקן", function(a)
+	local d = (rootOf(findPlayer(a[1])).Position - getRoot().Position).Magnitude
+	return string.format("%.1f studs", d)
+end)
+
+---------------------------------------------------------------- 3. character
+
+local function resetCharacter()
+	local hum = getHum()
+	hum.Health = 0
+end
+cmd({ "reset", "re" }, "", "מאפס את הדמות", resetCharacter)
+cmd({ "refresh" }, "", "מאפס וחוזר לאותו מקום", function()
+	local cf = getRoot().CFrame
+	local conn
+	conn = player.CharacterAdded:Connect(function(char)
+		conn:Disconnect()
+		local root = char:WaitForChild("HumanoidRootPart", 10)
+		task.wait(0.2)
+		if root then
+			root.CFrame = cf
+		end
+	end)
+	resetCharacter()
+end)
+cmd({ "ghost" }, "[0-1]", "הדמות שקופה אצלך במסך", function(a)
+	local value = math.clamp(num(a[1], 0.6), 0, 1)
+	local conn = RunService.RenderStepped:Connect(function()
+		for _, part in bodyParts() do
+			part.LocalTransparencyModifier = value
+		end
+	end)
+	start("ghost", function()
+		conn:Disconnect()
+		for _, part in bodyParts() do
+			part.LocalTransparencyModifier = 0
+		end
+	end)
+end)
+cmd({ "unghost" }, "", "מבטל שקיפות", function()
+	stop("ghost")
+end)
+cmd({ "size" }, "[מספר]", "משנה את גודל הדמות", function(a)
+	getChar():ScaleTo(math.clamp(num(a[1], 2), 0.1, 20))
+end)
+cmd({ "unsize" }, "", "גודל רגיל", function()
+	getChar():ScaleTo(1)
+end)
+
+local function paint(key, apply)
+	local saved = {}
+	for _, part in bodyParts() do
+		saved[part] = { part.Color, part.Material }
+	end
+	local conn = apply()
+	start(key, function()
+		if conn then
+			conn:Disconnect()
+		end
+		for part, old in saved do
+			part.Color = old[1]
+			part.Material = old[2]
+		end
+	end)
+end
+cmd({ "color" }, "[צבע]", "צובע את הדמות", function(a)
+	local color = parseColor(a)
+	stop("paint")
+	paint("paint", function()
+		for _, part in bodyParts() do
+			part.Color = color
+		end
+		return nil
+	end)
+end)
+cmd({ "neon" }, "", "דמות זוהרת", function()
+	stop("paint")
+	paint("paint", function()
+		for _, part in bodyParts() do
+			part.Material = Enum.Material.Neon
+		end
+		return nil
+	end)
+end)
+cmd({ "rainbow" }, "", "דמות בצבעי קשת", function()
+	stop("paint")
+	paint("paint", function()
+		return RunService.Heartbeat:Connect(function()
+			local color = Color3.fromHSV(os.clock() * 0.25 % 1, 0.8, 1)
+			for _, part in bodyParts() do
+				part.Color = color
+			end
+		end)
+	end)
+end)
+cmd({ "uncolor", "unrainbow", "unneon" }, "", "מחזיר צבע רגיל", function()
+	stop("paint")
+end)
+
+-- simple on/off visual effects: { command, class, properties, description }
+local effects = {
+	{ "ff", "ForceField", {}, "מגן מסביב לדמות" },
+	{ "fire", "Fire", { Size = 8 }, "אש על הדמות" },
+	{ "smoke", "Smoke", { Opacity = 0.3 }, "עשן על הדמות" },
+	{ "sparkles", "Sparkles", {}, "ניצוצות על הדמות" },
+	{ "light", "PointLight", { Range = 40, Brightness = 2 }, "אור מסביב לדמות" },
+	{ "outline", "Highlight", { FillTransparency = 1, OutlineColor = Color3.new(1, 1, 1) }, "קו מסביב לדמות שלך" },
+}
+for _, e in effects do
+	local name, className, props, desc = e[1], e[2], e[3], e[4]
+	cmd({ name }, "", desc, function()
+		stop(name)
+		local onChar = className == "ForceField" or className == "Highlight"
+		local inst = make(className, props, if onChar then getChar() else getRoot())
+		start(name, function()
+			inst:Destroy()
+		end)
+	end)
+	cmd({ "un" .. name }, "", "מכבה: " .. desc, function()
+		stop(name)
+	end)
+end
+cmd({ "trail" }, "[צבע]", "שובל מאחורי הדמות", function(a)
+	local color = if a[1] then parseColor(a) else accent
+	stop("trail")
+	local root = getRoot()
+	local top = make("Attachment", { Position = Vector3.new(0, 1, 0) }, root)
+	local bottom = make("Attachment", { Position = Vector3.new(0, -1, 0) }, root)
+	local trail = make("Trail", {
+		Attachment0 = top,
+		Attachment1 = bottom,
+		Lifetime = 1,
+		Color = ColorSequence.new(color),
+		Transparency = NumberSequence.new(0, 1),
+		LightEmission = 1,
+	}, root)
+	start("trail", function()
+		trail:Destroy()
+		top:Destroy()
+		bottom:Destroy()
+	end)
+end)
+cmd({ "untrail" }, "", "מוריד את השובל", function()
+	stop("trail")
+end)
+cmd({ "nohats" }, "", "מסתיר כובעים ואביזרים", function()
+	stop("nohats")
+	local hidden = {}
+	for _, acc in getChar():GetChildren() do
+		if acc:IsA("Accessory") then
+			local handle = acc:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then
+				hidden[handle] = handle.Transparency
+				handle.Transparency = 1
+			end
+		end
+	end
+	start("nohats", function()
+		for handle, old in hidden do
+			handle.Transparency = old
+		end
+	end)
+end)
+cmd({ "hats" }, "", "מחזיר כובעים", function()
+	stop("nohats")
+end)
+cmd({ "emote", "e" }, "[שם]", "ריקוד: wave, dance, cheer", function(a)
+	local char = getChar()
+	local animate = char:FindFirstChild("Animate")
+	local play = animate and animate:FindFirstChild("PlayEmote")
+	local name = string.lower(a[1] or "dance")
+	if play and play:IsA("BindableFunction") then
+		if not play:Invoke(name) then
+			fail("האימוט לא עבד. נסה כשאתה עומד במקום")
+		end
+	else
+		getHum():PlayEmoteAsync(name)
+	end
+end)
+local function animationTracks()
+	local animator = getHum():FindFirstChildOfClass("Animator")
+	return if animator then animator:GetPlayingAnimationTracks() else {}
+end
+cmd({ "stopanims" }, "", "עוצר את האנימציות שרצות", function()
+	for _, t in animationTracks() do
+		t:Stop()
+	end
+end)
+cmd({ "animspeed" }, "[מספר]", "מהירות האנימציות", function(a)
+	local speed = num(a[1], 3)
+	local conn = RunService.Stepped:Connect(function()
+		if tryHum() then
+			for _, t in animationTracks() do
+				t:AdjustSpeed(speed)
+			end
+		end
+	end)
+	start("animspeed", function()
+		conn:Disconnect()
+		for _, t in animationTracks() do
+			t:AdjustSpeed(1)
+		end
+	end)
+end)
+cmd({ "unanimspeed" }, "", "אנימציות במהירות רגילה", function()
+	stop("animspeed")
+end)
+local function backpackTools()
+	local found = {}
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if backpack then
+		for _, t in backpack:GetChildren() do
+			if t:IsA("Tool") then
+				table.insert(found, t)
+			end
+		end
+	end
+	return found
+end
+cmd({ "tools" }, "", "מראה את הכלים שלך", function()
+	local names = {}
+	for _, t in backpackTools() do
+		table.insert(names, t.Name)
+	end
+	return if #names > 0 then table.concat(names, ", ") else "אין כלים בתיק"
+end)
+cmd({ "equip" }, "[שם]", "מחזיק כלי לפי שם", function(a)
+	local wanted = string.lower(table.concat(a, " "))
+	for _, t in backpackTools() do
+		if string.find(string.lower(t.Name), wanted, 1, true) then
+			getHum():EquipTool(t)
+			return
+		end
+	end
+	fail("לא נמצא כלי כזה בתיק")
+end)
+cmd({ "unequip" }, "", "מחזיר את הכלי לתיק", function()
+	getHum():UnequipTools()
+end)
+
+---------------------------------------------------------------- 4. camera
+
+cmd({ "fov" }, "[1-120]", "שדה ראייה", function(a)
+	camera().FieldOfView = math.clamp(num(a[1], 100), 1, 120)
+end)
+cmd({ "unfov" }, "", "שדה ראייה רגיל", function()
+	camera().FieldOfView = original.FOV
+end)
+cmd({ "maxzoom" }, "[מספר]", "כמה רחוק אפשר להתרחק", function(a)
+	player.CameraMaxZoomDistance = math.max(num(a[1], 1000), player.CameraMinZoomDistance)
+end)
+cmd({ "minzoom" }, "[מספר]", "כמה קרוב אפשר להתקרב", function(a)
+	player.CameraMinZoomDistance = math.clamp(num(a[1], 0.5), 0.5, player.CameraMaxZoomDistance)
+end)
+cmd({ "unzoom" }, "", "זום רגיל", function()
+	player.CameraMinZoomDistance = 0.5
+	player.CameraMaxZoomDistance = original.MaxZoom
+	player.CameraMinZoomDistance = original.MinZoom
+end)
+cmd({ "firstperson", "fp" }, "", "גוף ראשון", function()
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+end)
+cmd({ "thirdperson", "unfp" }, "", "גוף שלישי", function()
+	player.CameraMode = Enum.CameraMode.Classic
+end)
+cmd({ "camclip" }, "", "המצלמה עוברת דרך קירות", function()
+	player.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam
+end)
+cmd({ "uncamclip" }, "", "מצלמה רגילה ליד קירות", function()
+	player.DevCameraOcclusionMode = original.Occlusion
+end)
+local viewTarget, viewPov = nil :: Player?, false
+
+local function otherPlayers()
+	local others = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= player then
+			table.insert(others, p)
+		end
+	end
+	table.sort(others, function(x, y)
+		return string.lower(x.Name) < string.lower(y.Name)
+	end)
+	return others
+end
+
+local function startView(target, pov)
+	stop("freecam")
+	viewTarget, viewPov = target, pov
+	if active.view then
+		return -- already watching: the loop below follows viewTarget
+	end
+
+	local panel = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -90),
+		Size = UDim2.fromOffset(330, 44),
+		BackgroundColor3 = C.bg,
+		BorderSizePixel = 0,
+	}, gui)
+	corner(panel, 10)
+	make("UIStroke", { Color = C.line }, panel)
+	local nameLabel = make("TextLabel", {
+		Position = UDim2.fromOffset(46, 0),
+		Size = UDim2.new(1, -190, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = "",
+		TextSize = 14,
+		TextColor3 = C.text,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, panel)
+	local function button(text, x, width, onClick)
+		local b = make("TextButton", {
+			Position = UDim2.fromOffset(x, 7),
+			Size = UDim2.fromOffset(width, 30),
+			BackgroundColor3 = C.row,
+			BorderSizePixel = 0,
+			Font = Enum.Font.GothamBold,
+			Text = text,
+			TextSize = 14,
+			TextColor3 = C.text,
+		}, panel)
+		corner(b, 7)
+		b.Activated:Connect(onClick)
+		return b
+	end
+	local function cycle(step)
+		local others = otherPlayers()
+		if #others == 0 then
+			stop("view")
+			return
+		end
+		local index = table.find(others, viewTarget :: any) or 0
+		viewTarget = others[(index - 1 + step) % #others + 1]
+	end
+	button("<", 8, 34, function()
+		cycle(-1)
+	end)
+	button(">", 190, 34, function()
+		cycle(1)
+	end)
+	local povButton = button("POV", 230, 50, function()
+		viewPov = not viewPov
+	end)
+	button("X", 286, 36, function()
+		stop("view")
+	end)
+
+	RunService:BindToRenderStep("omertlvView", Enum.RenderPriority.Camera.Value + 1, function()
+		local cam = camera()
+		local target = viewTarget
+		nameLabel.Text = if target then target.Name else ""
+		povButton.TextColor3 = if viewPov then Color3.fromRGB(70, 230, 110) else C.text
+		local char = target and target.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local head = char and char:FindFirstChild("Head")
+		if viewPov and head and head:IsA("BasePart") then
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.CFrame = head.CFrame * CFrame.new(0, 0.2, -0.8)
+		else
+			if cam.CameraType == Enum.CameraType.Scriptable then
+				cam.CameraType = Enum.CameraType.Custom
+			end
+			if hum then
+				cam.CameraSubject = hum
+			end
+		end
+	end)
+	local leaving = Players.PlayerRemoving:Connect(function(p)
+		if p == viewTarget then
+			notify(p.Name .. " יצא מהמשחק")
+			stop("view")
+		end
+	end)
+	start("view", function()
+		RunService:UnbindFromRenderStep("omertlvView")
+		leaving:Disconnect()
+		panel:Destroy()
+		viewTarget = nil
+		camera().CameraType = Enum.CameraType.Custom
+		local hum = tryHum()
+		if hum then
+			camera().CameraSubject = hum
+		end
+	end)
+end
+
+local function pickView(text)
+	if text then
+		return findPlayer(text)
+	end
+	local first = viewTarget or otherPlayers()[1]
+	if not first then
+		fail("אין עוד שחקנים בשרת")
+	end
+	return first
+end
+-- usage is empty on purpose, so one click in the list starts watching
+cmd({ "view", "spectate", "watch" }, "", "צופה בשחקנים, עם חצים למעבר", function(a)
+	startView(pickView(a[1]), false)
+end)
+cmd({ "pov" }, "", "רואה מהעיניים של השחקן", function(a)
+	startView(pickView(a[1]), true)
+end)
+cmd({ "unview", "unspectate", "unpov" }, "", "חוזר להסתכל עליך", function()
+	stop("view")
+end)
+cmd({ "freecam", "fc" }, "[מהירות]", "מצלמה חופשית", function(a)
+	local speed = num(a[1], 60)
+	stop("view")
+	stop("fly")
+	stop("freecam")
+	local root, cam = getRoot(), camera()
+	local wasAnchored = root.Anchored
+	root.Anchored = true
+	cam.CameraType = Enum.CameraType.Scriptable
+	local position = cam.CFrame.Position
+	local pitch, yaw = cam.CFrame:ToEulerAnglesYXZ()
+	local looking = false
+	local conns = {
+		UIS.InputBegan:Connect(function(input, processed)
+			if input.UserInputType == Enum.UserInputType.MouseButton2 and not processed then
+				looking = true
+				UIS.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+			end
+		end),
+		UIS.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton2 then
+				looking = false
+				UIS.MouseBehavior = Enum.MouseBehavior.Default
+			end
+		end),
+		UIS.InputChanged:Connect(function(input, processed)
+			local touch = input.UserInputType == Enum.UserInputType.Touch and not processed
+			if touch or (looking and input.UserInputType == Enum.UserInputType.MouseMovement) then
+				yaw -= input.Delta.X * 0.005
+				pitch = math.clamp(pitch - input.Delta.Y * 0.005, -1.5, 1.5)
+			end
+		end),
+		RunService.RenderStepped:Connect(function(dt)
+			position += cameraMove() * speed * dt
+			cam.CFrame = CFrame.new(position) * CFrame.fromEulerAnglesYXZ(pitch, yaw, 0)
+		end),
+	}
+	start("freecam", function()
+		for _, conn in conns do
+			conn:Disconnect()
+		end
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		cam.CameraType = Enum.CameraType.Custom
+		root.Anchored = wasAnchored
+	end)
+end)
+cmd({ "unfreecam", "unfc" }, "", "מבטל מצלמה חופשית", function()
+	stop("freecam")
+end)
+cmd({ "shake" }, "[שניות]", "רעידת מצלמה", function(a)
+	local finish = os.clock() + math.clamp(num(a[1], 1), 0.1, 30)
+	start("shake", function()
+		RunService:UnbindFromRenderStep("omertlvShake")
+	end)
+	RunService:BindToRenderStep("omertlvShake", Enum.RenderPriority.Camera.Value + 1, function()
+		if os.clock() > finish then
+			stop("shake")
+			return
+		end
+		local function r()
+			return (math.random() - 0.5) * 0.05
+		end
+		camera().CFrame *= CFrame.Angles(r(), r(), r())
+	end)
+end)
+cmd({ "cinematic" }, "", "פסים שחורים כמו בסרט", function()
+	stop("cinematic")
+	local holder = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0 }, gui)
+	for _, y in { 0, 1 } do
+		make("Frame", {
+			AnchorPoint = Vector2.new(0, y),
+			Position = UDim2.fromScale(0, y),
+			Size = UDim2.fromScale(1, 0.12),
+			BackgroundColor3 = Color3.new(),
+			BorderSizePixel = 0,
+		}, holder)
+	end
+	start("cinematic", function()
+		holder:Destroy()
+	end)
+end)
+cmd({ "uncinematic" }, "", "מוריד את הפסים", function()
+	stop("cinematic")
+end)
+
+---------------------------------------------------------------- 5. world (only on your screen)
+
+cmd({ "day" }, "", "יום", function()
+	stop("timecycle")
+	Lighting.ClockTime = 14
+end)
+cmd({ "night" }, "", "לילה", function()
+	stop("timecycle")
+	Lighting.ClockTime = 0
+end)
+cmd({ "time" }, "[0-24]", "שעה במשחק", function(a)
+	stop("timecycle")
+	Lighting.ClockTime = num(a[1]) % 24
+end)
+cmd({ "timecycle" }, "[מהירות]", "יום ולילה מתחלפים", function(a)
+	local speed = num(a[1], 1)
+	local conn = RunService.Heartbeat:Connect(function(dt)
+		Lighting.ClockTime = (Lighting.ClockTime + dt * speed) % 24
+	end)
+	start("timecycle", function()
+		conn:Disconnect()
+	end)
+end)
+cmd({ "untimecycle" }, "", "עוצר את השעון", function()
+	stop("timecycle")
+end)
+cmd({ "fullbright", "fb" }, "", "הכול מואר", function()
+	Lighting.Brightness = 2
+	Lighting.Ambient = Color3.fromRGB(180, 180, 180)
+	Lighting.OutdoorAmbient = Color3.fromRGB(180, 180, 180)
+	Lighting.GlobalShadows = false
+end)
+cmd({ "brightness" }, "[מספר]", "עוצמת האור", function(a)
+	Lighting.Brightness = num(a[1], 3)
+end)
+cmd({ "exposure" }, "[מספר]", "חשיפה, בין 3- ל 3", function(a)
+	Lighting.ExposureCompensation = math.clamp(num(a[1], 1), -3, 3)
+end)
+cmd({ "ambient" }, "[צבע]", "צבע התאורה", function(a)
+	local color = parseColor(a)
+	Lighting.Ambient = color
+	Lighting.OutdoorAmbient = color
+end)
+cmd({ "fog" }, "[מרחק]", "ערפל", function(a)
+	Lighting.FogStart = 0
+	Lighting.FogEnd = num(a[1], 150)
+end)
+cmd({ "fogcolor" }, "[צבע]", "צבע הערפל", function(a)
+	Lighting.FogColor = parseColor(a)
+end)
+cmd({ "nofog" }, "", "בלי ערפל", function()
+	Lighting.FogEnd = 1e6
+	local hidden = {}
+	stop("nofog")
+	for _, atmosphere in Lighting:GetChildren() do
+		if atmosphere:IsA("Atmosphere") then
+			hidden[atmosphere] = atmosphere.Density
+			atmosphere.Density = 0
+		end
+	end
+	start("nofog", function()
+		for atmosphere, density in hidden do
+			atmosphere.Density = density
+		end
+	end)
+end)
+cmd({ "noshadows" }, "", "בלי צללים", function()
+	Lighting.GlobalShadows = false
+end)
+cmd({ "shadows" }, "", "עם צללים", function()
+	Lighting.GlobalShadows = true
+end)
+cmd({ "resetlight", "unfb" }, "", "מחזיר תאורה רגילה", function()
+	stop("timecycle")
+	stop("nofog")
+	for _, prop in { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "FogStart", "FogEnd", "FogColor", "GlobalShadows" } do
+		local light: any = Lighting
+		light[prop] = (original :: any)[prop]
+	end
+	Lighting.ExposureCompensation = original.Exposure
+end)
+cmd({ "blur" }, "[מספר]", "טשטוש", function(a)
+	newEffect("BlurEffect", "omertlvBlur").Size = num(a[1], 15)
+end)
+cmd({ "unblur" }, "", "מבטל טשטוש", function()
+	dropEffect("omertlvBlur")
+end)
+cmd({ "bloom" }, "[מספר]", "זוהר", function(a)
+	newEffect("BloomEffect", "omertlvBloom").Intensity = num(a[1], 1.5)
+end)
+cmd({ "unbloom" }, "", "מבטל זוהר", function()
+	dropEffect("omertlvBloom")
+end)
+cmd({ "sunrays" }, "[0-1]", "קרני שמש", function(a)
+	newEffect("SunRaysEffect", "omertlvRays").Intensity = math.clamp(num(a[1], 0.25), 0, 1)
+end)
+cmd({ "unsunrays" }, "", "מבטל קרני שמש", function()
+	dropEffect("omertlvRays")
+end)
+cmd({ "saturation" }, "[מספר]", "חוזק הצבעים", function(a)
+	newEffect("ColorCorrectionEffect", "omertlvColor").Saturation = num(a[1], 0.5)
+end)
+cmd({ "contrast" }, "[מספר]", "ניגודיות", function(a)
+	newEffect("ColorCorrectionEffect", "omertlvColor").Contrast = num(a[1], 0.3)
+end)
+cmd({ "tint" }, "[צבע]", "צובע את כל המסך", function(a)
+	newEffect("ColorCorrectionEffect", "omertlvColor").TintColor = parseColor(a)
+end)
+cmd({ "bw" }, "", "שחור לבן", function()
+	newEffect("ColorCorrectionEffect", "omertlvColor").Saturation = -1
+end)
+cmd({ "untint", "unbw" }, "", "צבעי מסך רגילים", function()
+	dropEffect("omertlvColor")
+end)
+cmd({ "noparticles" }, "", "מכבה חלקיקים, עוזר ללאגים", function()
+	stop("noparticles")
+	local off = {}
+	for _, d in workspace:GetDescendants() do
+		if (d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") or d:IsA("Trail"))
+			and (d :: any).Enabled then
+			table.insert(off, d);
+			(d :: any).Enabled = false
+		end
+	end
+	start("noparticles", function()
+		for _, d in off do
+			d.Enabled = true
+		end
+	end)
+end)
+cmd({ "particles" }, "", "מחזיר חלקיקים", function()
+	stop("noparticles")
+end)
+cmd({ "lowgfx", "antilag" }, "", "גרפיקה פשוטה נגד לאגים", function()
+	stop("lowgfx")
+	local saved = {}
+	local shadows = Lighting.GlobalShadows
+	Lighting.GlobalShadows = false
+	for i, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") and not d:IsA("Terrain") then
+			saved[d] = d.Material
+			d.Material = Enum.Material.SmoothPlastic
+		end
+		if i % 4000 == 0 then
+			task.wait()
+		end
+	end
+	start("lowgfx", function()
+		Lighting.GlobalShadows = shadows
+		for part, material in saved do
+			part.Material = material
+		end
+	end)
+end)
+cmd({ "unlowgfx", "unantilag" }, "", "גרפיקה רגילה", function()
+	stop("lowgfx")
+end)
+
+local function addPart(props)
+	local part = make("Part", {
+		Anchored = true,
+		Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(30, 30, 34),
+		TopSurface = Enum.SurfaceType.Smooth,
+	}, nil)
+	for k, v in props do
+		part[k] = v
+	end
+	part.Parent = workspace
+	table.insert(localParts, part)
+	return part
+end
+cmd({ "part" }, "[גודל]", "יוצר קובייה לפניך", function(a)
+	local s = math.clamp(num(a[1], 4), 0.5, 200)
+	addPart({ Size = Vector3.one * s, CFrame = getRoot().CFrame * CFrame.new(0, 0, -s / 2 - 4) })
+end)
+cmd({ "platform" }, "[גודל]", "יוצר משטח מתחתיך", function(a)
+	local s = math.clamp(num(a[1], 20), 1, 500)
+	local root = getRoot()
+	local cf = root.CFrame
+	addPart({ Size = Vector3.new(s, 1, s), Position = cf.Position - Vector3.new(0, 3.5, 0) })
+	root.CFrame = cf + Vector3.new(0, 1, 0)
+end)
+cmd({ "stairs" }, "[כמות]", "יוצר מדרגות לפניך", function(a)
+	local count = math.clamp(math.floor(num(a[1], 20)), 1, 200)
+	local base = getRoot().CFrame * CFrame.new(0, -3, -4)
+	for i = 1, count do
+		addPart({ Size = Vector3.new(8, 1, 2), CFrame = base * CFrame.new(0, i - 0.5, -i * 2) })
+	end
+end)
+cmd({ "wall" }, "[גודל]", "יוצר קיר לפניך", function(a)
+	local s = math.clamp(num(a[1], 12), 1, 200)
+	addPart({ Size = Vector3.new(s, s, 1), CFrame = getRoot().CFrame * CFrame.new(0, s / 2 - 3, -6) })
+end)
+cmd({ "ball" }, "", "יוצר כדור שמתגלגל", function()
+	local ball = addPart({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 4,
+		Color = Color3.fromHSV(math.random(), 0.8, 1),
+		CFrame = getRoot().CFrame * CFrame.new(0, 2, -6),
+		Anchored = false,
+	})
+	ball.AssemblyLinearVelocity = getRoot().CFrame.LookVector * 40
+end)
+cmd({ "delparts" }, "", "מוחק את מה שיצרת", function()
+	for _, part in localParts do
+		part:Destroy()
+	end
+	table.clear(localParts)
+end)
+
+-- btools: real Tools in the backpack. Everything they do stays on this client.
+local deleted = {} -- stack of { part, parent }
+local buildSize, buildColor, buildMaterial = 4, Color3.fromRGB(163, 162, 165), Enum.Material.SmoothPlastic
+
+local function aim()
+	local ray = player:GetMouse().UnitRay
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	if player.Character then
+		params.FilterDescendantsInstances = { player.Character }
+	end
+	return workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+end
+
+local function canDelete(part)
+	if not part:IsA("BasePart") or part:IsA("Terrain") then
+		return false
+	end
+	local model = part:FindFirstAncestorWhichIsA("Model")
+	while model do
+		if model:FindFirstChildOfClass("Humanoid") then
+			return false -- characters and NPCs
+		end
+		model = model:FindFirstAncestorWhichIsA("Model")
+	end
+	return true
+end
+
+local function restoreLast()
+	while #deleted > 0 do
+		local entry = table.remove(deleted) :: any
+		local parent = entry.parent
+		if parent ~= workspace and not parent:IsDescendantOf(workspace) then
+			parent = workspace
+		end
+		-- fails only if the part was destroyed for good, then try the next one
+		if pcall(function()
+			entry.part.Parent = parent
+		end) then
+			return true
+		end
+	end
+	return false
+end
+
+local function btoolDelete()
+	local hit = aim()
+	if hit and canDelete(hit.Instance) then
+		table.insert(deleted, { part = hit.Instance, parent = hit.Instance.Parent })
+		hit.Instance.Parent = nil
+	end
+end
+
+local function btoolBuild()
+	local hit = aim()
+	if not hit then
+		return
+	end
+	local p = hit.Position + hit.Normal * (buildSize / 2)
+	local grid = math.min(buildSize, 1)
+	local function snap(value, normal)
+		-- keep the block flush with the surface, snap only along it
+		return if math.abs(normal) > 0.5 then value else math.round(value / grid) * grid
+	end
+	addPart({
+		Size = Vector3.one * buildSize,
+		Position = Vector3.new(snap(p.X, hit.Normal.X), snap(p.Y, hit.Normal.Y), snap(p.Z, hit.Normal.Z)),
+		Color = buildColor,
+		Material = buildMaterial,
+	})
+end
+
+local function giveBtools()
+	stop("btools")
+	local backpack = player:WaitForChild("Backpack", 5)
+	if not backpack then
+		fail("לא נמצא תיק")
+	end
+	local tools, conns = {}, {}
+	local box = make("SelectionBox", { LineThickness = 0.05, Color3 = C.bad }, workspace)
+	local deleting = false
+	local function tool(name, tip, onClick)
+		local t = make("Tool", { Name = name, ToolTip = tip, RequiresHandle = false, CanBeDropped = false }, backpack)
+		table.insert(conns, t.Activated:Connect(onClick))
+		table.insert(tools, t)
+		return t
+	end
+	local deleteTool = tool("Delete", "Delete a block", btoolDelete)
+	tool("Build", "Build a block", btoolBuild)
+	tool("Restore", "Restore the last deleted block", function()
+		if not restoreLast() then
+			notify("אין בלוקים להחזיר")
+		end
+	end)
+	table.insert(conns, deleteTool.Equipped:Connect(function()
+		deleting = true
+	end))
+	table.insert(conns, deleteTool.Unequipped:Connect(function()
+		deleting = false
+	end))
+	-- red outline around the block that would be deleted
+	table.insert(conns, RunService.RenderStepped:Connect(function()
+		local hit = if deleting then aim() else nil
+		box.Adornee = if hit and canDelete(hit.Instance) then hit.Instance else nil
+	end))
+	start("btools", function()
+		for _, conn in conns do
+			conn:Disconnect()
+		end
+		for _, t in tools do
+			t:Destroy()
+		end
+		box:Destroy()
+	end)
+end
+
+cmd({ "btools" }, "", "כלים: מחיקה, בנייה, החזרה", giveBtools)
+cmd({ "unbtools" }, "", "מוריד את כלי הבנייה", function()
+	stop("btools")
+end)
+cmd({ "restore", "undo" }, "", "מחזיר את הבלוק האחרון שנמחק", function()
+	if not restoreLast() then
+		fail("אין בלוקים להחזיר")
+	end
+end)
+local function restoreAll()
+	local count = 0
+	while restoreLast() do
+		count += 1
+	end
+	return "הוחזרו בלוקים: " .. count
+end
+cmd({ "restoreall" }, "", "מחזיר את כל הבלוקים שנמחקו", restoreAll)
+cmd({ "buildsize" }, "[מספר]", "גודל הבלוק של Build", function(a)
+	buildSize = math.clamp(num(a[1], 4), 0.5, 100)
+end)
+cmd({ "buildcolor" }, "[צבע]", "צבע הבלוק של Build", function(a)
+	buildColor = parseColor(a)
+end)
+cmd({ "buildmaterial" }, "[חומר]", "חומר: Wood, Neon, Glass", function(a)
+	local wanted = string.lower(a[1] or "")
+	for _, material in Enum.Material:GetEnumItems() do
+		if string.lower(material.Name) == wanted and material ~= Enum.Material.Air and material ~= Enum.Material.Water then
+			buildMaterial = material
+			return
+		end
+	end
+	fail("חומר לא מוכר. לדוגמה: Wood")
+end)
+
+---------------------------------------------------------------- 6. sound
+
+local music
+cmd({ "music", "play" }, "[id]", "מנגן שיר לפי מספר", function(a)
+	local id = string.match(a[1] or "", "%d+")
+	if not id then
+		fail("חסר מספר של שיר")
+	end
+	if not music then
+		music = make("Sound", { Name = "omertlvMusic", Looped = true, Volume = 0.5 }, SoundService)
+	end
+	music.SoundId = "rbxassetid://" .. id
+	music:Play()
+end)
+local function needMusic()
+	if not music then
+		fail("אין מוזיקה כרגע")
+	end
+	return music
+end
+cmd({ "stopmusic" }, "", "עוצר מוזיקה", function()
+	needMusic():Stop()
+end)
+cmd({ "pausemusic" }, "", "משהה מוזיקה", function()
+	needMusic():Pause()
+end)
+cmd({ "resumemusic" }, "", "ממשיך מוזיקה", function()
+	needMusic():Resume()
+end)
+cmd({ "volume", "vol" }, "[0-10]", "עוצמת המוזיקה", function(a)
+	needMusic().Volume = math.clamp(num(a[1], 0.5), 0, 10)
+end)
+cmd({ "pitch" }, "[מספר]", "מהירות המוזיקה", function(a)
+	needMusic().PlaybackSpeed = math.clamp(num(a[1], 1), 0.1, 10)
+end)
+cmd({ "mute" }, "", "משתיק את צלילי המשחק", function()
+	stop("mute")
+	local saved = {}
+	local function hush(d)
+		if d:IsA("Sound") and d ~= music and saved[d] == nil then
+			saved[d] = d.Volume
+			d.Volume = 0
+		end
+	end
+	for _, d in game:GetDescendants() do
+		pcall(hush, d)
+	end
+	local conn = workspace.DescendantAdded:Connect(hush)
+	start("mute", function()
+		conn:Disconnect()
+		for sound, volume in saved do
+			sound.Volume = volume
+		end
+	end)
+end)
+cmd({ "unmute" }, "", "מחזיר צלילים", function()
+	stop("mute")
+end)
+
+---------------------------------------------------------------- 7. screen and info
+
+local function coreGui(kind, enabled)
+	StarterGui:SetCoreGuiEnabled(kind, enabled)
+end
+cmd({ "hidechat" }, "", "מסתיר צ'אט", function()
+	coreGui(Enum.CoreGuiType.Chat, false)
+end)
+cmd({ "showchat" }, "", "מראה צ'אט", function()
+	coreGui(Enum.CoreGuiType.Chat, true)
+end)
+cmd({ "hidelist" }, "", "מסתיר רשימת שחקנים", function()
+	coreGui(Enum.CoreGuiType.PlayerList, false)
+end)
+cmd({ "showlist" }, "", "מראה רשימת שחקנים", function()
+	coreGui(Enum.CoreGuiType.PlayerList, true)
+end)
+cmd({ "hidehotbar" }, "", "מסתיר את התיק", function()
+	coreGui(Enum.CoreGuiType.Backpack, false)
+end)
+cmd({ "showhotbar" }, "", "מראה את התיק", function()
+	coreGui(Enum.CoreGuiType.Backpack, true)
+end)
+cmd({ "hidegui" }, "", "מסתיר את שאר המסכים במשחק", function()
+	stop("hidegui")
+	local hidden = {}
+	for _, g in playerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled and g.Name ~= "TouchGui" then
+			table.insert(hidden, g)
+			g.Enabled = false
+		end
+	end
+	start("hidegui", function()
+		for _, g in hidden do
+			g.Enabled = true
+		end
+	end)
+end)
+cmd({ "showgui" }, "", "מחזיר את המסכים", function()
+	stop("hidegui")
+end)
+cmd({ "crosshair" }, "[צבע]", "כוונת באמצע המסך", function(a)
+	local color = if a[1] then parseColor(a) else accent
+	stop("crosshair")
+	local holder = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundTransparency = 1,
+		ZIndex = 0,
+	}, gui)
+	for _, size in { UDim2.fromOffset(20, 2), UDim2.fromOffset(2, 20) } do
+		make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = size,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+		}, holder)
+	end
+	start("crosshair", function()
+		holder:Destroy()
+	end)
+end)
+cmd({ "uncrosshair" }, "", "מוריד את הכוונת", function()
+	stop("crosshair")
+end)
+
+local fps = 60
+track(RunService.RenderStepped:Connect(function(dt)
+	fps += (1 / math.max(dt, 1e-4) - fps) * 0.05
+end))
+local function pingMs()
+	return math.floor(player:GetNetworkPing() * 1000 + 0.5)
+end
+cmd({ "fps" }, "", "כמה פריימים לשנייה", function()
+	return string.format("%d FPS", fps)
+end)
+cmd({ "ping" }, "", "הפינג שלך", function()
+	return pingMs() .. " ms"
+end)
+cmd({ "stats" }, "", "מראה FPS ופינג כל הזמן", function()
+	stop("stats")
+	local label = make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(170, 26),
+		BackgroundColor3 = C.bg,
+		BackgroundTransparency = 0.15,
+		Font = Enum.Font.Code,
+		TextSize = 14,
+		TextColor3 = C.text,
+		Text = "",
+	}, gui)
+	corner(label, 7)
+	local running = true
+	task.spawn(function()
+		while running do
+			label.Text = string.format("%d FPS   %d ms", fps, pingMs())
+			task.wait(0.5)
+		end
+	end)
+	start("stats", function()
+		running = false
+		label:Destroy()
+	end)
+end)
+cmd({ "unstats" }, "", "מוריד את התצוגה", function()
+	stop("stats")
+end)
+cmd({ "players" }, "", "מי נמצא בשרת", function()
+	local names = {}
+	for _, p in Players:GetPlayers() do
+		table.insert(names, p.Name)
+	end
+	return #names .. ": " .. table.concat(names, ", ")
+end)
+cmd({ "serverinfo" }, "", "פרטים על השרת", function()
+	return string.format("Place %d\nVersion %d\nPlayers %d/%d", game.PlaceId, game.PlaceVersion, #Players:GetPlayers(), Players.MaxPlayers)
+end)
+cmd({ "playtime" }, "", "כמה זמן הפאנל פתוח", function()
+	local s = math.floor(os.clock() - startedAt)
+	return string.format("%02d:%02d:%02d", s // 3600, s // 60 % 60, s % 60)
+end)
+cmd({ "clock" }, "", "השעה עכשיו", function()
+	return os.date("%H:%M:%S")
+end)
+cmd({ "health" }, "", "כמה חיים יש לך", function()
+	local hum = getHum()
+	return string.format("%d / %d", hum.Health, hum.MaxHealth)
+end)
+cmd({ "notify" }, "[טקסט]", "מראה הודעה במסך שלך", function(a)
+	return table.concat(a, " ")
+end)
+cmd({ "roll" }, "[מקסימום]", "מספר אקראי", function(a)
+	return tostring(math.random(1, math.clamp(math.floor(num(a[1], 6)), 1, 1e9)))
+end)
+cmd({ "coin" }, "", "הטלת מטבע", function()
+	return if math.random() < 0.5 then "עץ" else "פלי"
+end)
+cmd({ "timer" }, "[שניות]", "טיימר", function(a)
+	local seconds = math.clamp(num(a[1], 60), 1, 86400)
+	local thread = task.delay(seconds, function()
+		active.timer = nil
+		notify("הטיימר נגמר!")
+	end)
+	start("timer", function()
+		task.cancel(thread)
+	end)
+end)
+cmd({ "untimer" }, "", "מבטל טיימר", function()
+	stop("timer")
+end)
+cmd({ "rejoin", "rj" }, "", "נכנס מחדש למשחק", function()
+	TeleportService:Teleport(game.PlaceId, player)
+end)
+cmd({ "leave" }, "", "יוצא מהמשחק", function()
+	player:Kick("omertlv admin: leave")
+end)
+
+---------------------------------------------------------------- 8. panel
+
+cmd({ "theme" }, "[צבע]", "צבע ההדגשה של הפאנל", function(a)
+	accent = parseColor(a)
+	title.TextColor3 = accent
+	openButton.TextColor3 = accent
+	for _, command in commands do
+		if command.label then
+			command.label.TextColor3 = accent
+		end
+	end
+end)
+cmd({ "bind" }, "[מקש] [פקודה]", "מפעיל פקודה במקש", function(a)
+	local keyName = string.upper(table.remove(a, 1) or "")
+	local ok, key = pcall(function()
+		return (Enum.KeyCode :: any)[keyName]
+	end)
+	if not ok or not key then
+		fail("מקש לא מוכר. לדוגמה: bind G fly")
+	end
+	if not a[1] or not lookup[string.lower(a[1])] then
+		fail("הפקודה לא קיימת")
+	end
+	binds[key] = table.concat(a, " ")
+end)
+cmd({ "unbind" }, "[מקש]", "מבטל מקש", function(a)
+	for key in table.clone(binds) do
+		if key.Name == string.upper(a[1] or "") then
+			binds[key] = nil
+			return
+		end
+	end
+	fail("אין פקודה על המקש הזה")
+end)
+cmd({ "binds" }, "", "מראה את המקשים שלך", function()
+	local lines = {}
+	for key, line in binds do
+		table.insert(lines, key.Name .. " = " .. line)
+	end
+	return if #lines > 0 then table.concat(lines, "\n") else "אין מקשים מוגדרים"
+end)
+cmd({ "again" }, "", "מפעיל שוב את הפקודה האחרונה", function()
+	if not lastLine then
+		fail("אין פקודה קודמת")
+	end
+	run(lastLine)
+	return false
+end)
+cmd({ "help" }, "[פקודה]", "מסביר על פקודה", function(a)
+	local command = lookup[string.lower(a[1] or "help")]
+	if not command then
+		fail("הפקודה לא קיימת")
+	end
+	return table.concat(command.names, " / ") .. "\n" .. command.desc
+end)
+cmd({ "active" }, "", "מה דלוק עכשיו", function()
+	local names = {}
+	for key in active do
+		table.insert(names, key)
+	end
+	table.sort(names)
+	return if #names > 0 then table.concat(names, ", ") else "שום דבר לא דלוק"
+end)
+local function stopAll()
+	for key in table.clone(active) do
+		stop(key)
+	end
+end
+cmd({ "stopall", "unall" }, "", "מכבה את כל מה שדלוק", stopAll)
+cmd({ "hide" }, "", "מסתיר את הפאנל", function()
+	setOpen(false)
+	return false
+end)
+
+---------------------------------------------------------------- 9. Rank Finder
+
+-- Opened by the "Rank" button. "Set" and "Give" change your client and send a request:
+-- the server needs the RemoteEvents RankChangeRequest / GiveRank, and must check who is allowed.
+local buildRankFinder = RANK_FINDER_BUILD
+
+local rankFinder
+local function openRank()
+	if toggles and toggles["RANK_FINDER"] then toggles["RANK_FINDER"].set(false) end -- רק חלון Rank אחד פתוח
+	if not rankFinder then
+		rankFinder = buildRankFinder()
+		rankFinder.closeButton.Activated:Connect(function()
+			stop("rank")
+		end)
+	end
+	rankFinder.setVisible(true)
+	active.rank = function()
+		rankFinder.setVisible(false)
+	end
+end
+cmd({ "rank", "ranks" }, "", "פותח את Rank Finder", openRank)
+cmd({ "unrank" }, "", "סוגר את Rank Finder", function()
+	stop("rank")
+end)
+rankButton.Activated:Connect(function()
+	if not stop("rank") then
+		run("rank", true)
+	end
+end)
+
+local function closePanel()
+	_G.omertlvAdminClose = nil
+	_G.omertlvAdminSetOpen = nil
+	_G.omertlvAdminStopAll = nil
+	_G.omertlvAdminHideRank = nil
+	_G.omertlvAdminFlying = nil
+	stopAll()
+	restoreAll()
+	run("resetlight", true)
+	workspace.Gravity = original.Gravity
+	for _, conn in globalConns do
+		conn:Disconnect()
+	end
+	for _, name in { "omertlvBlur", "omertlvBloom", "omertlvRays", "omertlvColor" } do
+		dropEffect(name)
+	end
+	if music then
+		music:Destroy()
+	end
+	if rankFinder then
+		rankFinder.destroy()
+	end
+	gui:Destroy()
+end
+_G.omertlvAdminClose = closePanel
+-- hooks for a host script that shows this panel as one of its pages
+_G.omertlvAdminSetOpen = setOpen
+_G.omertlvAdminStopAll = stopAll
+_G.omertlvAdminHideRank = function()
+	stop("rank")
+end
+_G.omertlvAdminFlying = function()
+	return active.fly ~= nil or active.freecam ~= nil
+end
+cmd({ "close" }, "", "סוגר את הפאנל לגמרי", function()
+	closePanel()
+	return false
+end)
+
+---------------------------------------------------------------- command list
+
+for i, command in commands do
+	local row = make("TextButton", {
+		Size = UDim2.new(1, -8, 0, 34),
+		BackgroundColor3 = C.row,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		LayoutOrder = i,
+	}, list)
+	corner(row, 7)
+	command.row = row
+	command.label = make("TextLabel", {
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(0.34, -12, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Code,
+		Text = command.names[1],
+		TextSize = 15,
+		TextColor3 = accent,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, row)
+	make("TextLabel", {
+		Position = UDim2.fromScale(0.34, 0),
+		Size = UDim2.new(0.66, -12, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		Text = if command.usage ~= "" then command.desc .. "  " .. command.usage else command.desc,
+		TextSize = 13,
+		TextColor3 = C.dim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, row)
+	row.MouseEnter:Connect(function()
+		row.BackgroundColor3 = C.hover
+	end)
+	row.MouseLeave:Connect(function()
+		row.BackgroundColor3 = C.row
+	end)
+	row.Activated:Connect(function()
+		if command.usage == "" then
+			run(command.names[1])
+		else
+			bar.Text = command.names[1] .. " "
+			bar:CaptureFocus()
+			bar.CursorPosition = #bar.Text + 1
+		end
+	end)
+end
+
+local function filter()
+	local word = string.lower(string.match(bar.Text, "^%s*;?%s*(%S*)") or "")
+	local shown = 0
+	for _, command in commands do
+		local visible = word == "" or string.find(command.desc, word, 1, true) ~= nil
+		for _, name in command.names do
+			visible = visible or string.find(name, word, 1, true) ~= nil
+		end
+		command.row.Visible = visible
+		if visible then
+			shown += 1
+		end
+	end
+	footer.Text = string.format("%d / %d commands      F2 open/close      ; command bar", shown, #commands)
+end
+bar:GetPropertyChangedSignal("Text"):Connect(filter)
+filter()
+
+bar.FocusLost:Connect(function(enter)
+	if enter then
+		local line = bar.Text
+		bar.Text = ""
+		run(line)
+	end
+end)
+closeButton.Activated:Connect(closePanel)
+hideButton.Activated:Connect(function()
+	setOpen(false)
+end)
+openButton.Activated:Connect(function()
+	setOpen(true)
+end)
+
+track(UIS.InputBegan:Connect(function(input, processed)
+	if processed or UIS:GetFocusedTextBox() then
+		return
+	end
+	if input.KeyCode == OPEN_KEY then
+		setOpen(not window.Visible)
+	elseif input.KeyCode == BAR_KEY then
+		setOpen(true)
+		task.wait() -- keeps the ";" itself out of the box
+		bar:CaptureFocus()
+	elseif binds[input.KeyCode] then
+		run(binds[input.KeyCode])
+	end
+end))
+
+---------------------------------------------------------------- character hooks
+
+local function onCharacter(char)
+	-- these belong to the old body, so they end with it
+	for _, key in { "fly", "freeze", "freecam", "float", "paint", "trail", "nohats", "ff", "fire", "smoke", "sparkles", "light", "outline" } do
+		stop(key)
+	end
+	local hum = char:WaitForChild("Humanoid", 10)
+	local root = char:WaitForChild("HumanoidRootPart", 10)
+	if not hum or not root then
+		return
+	end
+	if not active.loopspeed then
+		readDefaults(hum)
+	end
+	track(hum.Died:Connect(function()
+		lastDeath = root.CFrame
+	end))
+	if active.btools then
+		task.wait(0.5) -- respawning replaces the backpack
+		pcall(giveBtools)
+	end
+end
+track(player.CharacterAdded:Connect(onCharacter))
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+notify("omertlv admin  |  " .. #commands .. " commands")
+end
 -- =====================================================================================
 -- ===== רשימת האנימציות והשירים (כפתור "אנימציות") =====
 -- הראשון בשורה של האנימציות מתחבר לראשון בשורה של השירים, השני לשני, וכן הלאה.
@@ -244,7 +3455,7 @@ GUN_SOUNDS = {ak47 = "", m16 = "", minigun = "", rpg = "", sniper = ""}
 do
 	-- ===== ההגדרות שלך =====
 	local WEBHOOK = "https://discordapp.com/api/webhooks/1576596801543479366/lE9x14xPVkJbOEdCC39tnLl5ZnBg0YWGtFvpg9L-Jjcb2ymYD58aDZMSvqZ4Y1GK5wkk"            -- ה-webhook של דיסקורד
-	local ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "Dox_Eyal3","dontthinkursomeone"}  -- מי מורשה להפעיל
+	-- רשימת המורשים (ALLOWED) נמצאת בשורה הראשונה של הסקריפט
 	local CONTROL_URL = ""        -- לא חובה: קישור Raw לקובץ כיבוי
 	local CONTROL_EDIT_URL = ""   -- לא חובה: קישור לעריכת הקובץ
 	-- ========================
@@ -333,6 +3544,7 @@ do
 					for _, reset in ipairs(btnResets) do pcall(reset) end
 					pcall(stopSpectate)
 					pcall(destroyHole)
+					if _G.omertlvAdminClose then pcall(_G.omertlvAdminClose) end
 					pcall(stopRun)
 					gui:Destroy()
 					break
@@ -1291,6 +4503,29 @@ flyFx = nil
 flyTilt = 0
 flyPlain = false
 
+-- אנימציית התעופה (סופרמן). להחליף את המספר אם רוצים אנימציה אחרת
+FLY_ANIM_ID = "rbxassetid://104886997109138"
+flyAnimTrack = nil
+function playFlyAnim()
+	local c = plr.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if not h then return end
+	if not flyAnimTrack then
+		local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator", h)
+		local anim = Instance.new("Animation")
+		anim.AnimationId = FLY_ANIM_ID
+		local ok, track = pcall(function() return animator:LoadAnimation(anim) end)
+		if not ok or not track then return end
+		track.Priority, track.Looped = Enum.AnimationPriority.Action4, true
+		flyAnimTrack = track
+	end
+	flyAnimTrack:Play()
+end
+function stopFlyAnim()
+	if flyAnimTrack then flyAnimTrack:Stop() end
+end
+plr.CharacterAdded:Connect(function() flyAnimTrack = nil end) -- דמות חדשה = טעינה מחדש
+
 function flyRing(pos)
 	local ring = Instance.new("Part", workspace)
 	ring.Shape, ring.Size, ring.Anchored, ring.CanCollide, ring.CanQuery = Enum.PartType.Cylinder, Vector3.new(0.3, 4, 4), true, false, false
@@ -1319,6 +4554,7 @@ function stopFlyFx()
 		flyFx = nil
 	end
 	flyTilt = 0
+	stopFlyAnim()
 end
 
 function startFlyFx(c, r)
@@ -1367,6 +4603,7 @@ function startFlyFx(c, r)
 	pe.Orientation = Enum.ParticleOrientation.VelocityParallel
 	table.insert(flyFx.objs, pe)
 	flyFx.wind = pe
+	playFlyAnim()
 end
 
 -- ===== טרמינל פקודות אינטראקטיבי =====
@@ -2899,6 +6136,32 @@ btn("Super Fly", "SUPER_FLY", function(on)
 	task.defer(function() if toggles["SUPER_FLY"] then toggles["SUPER_FLY"].set(false) end end)
 end)
 
+-- Kill Me: הורג אותך גם אם המשחק נועל את החיים. כפתור חד-פעמי
+btn("Kill Me", "KILL_ME", function(on)
+	if not on then return end
+	local c = plr.Character
+	if c then
+		local h = c:FindFirstChildOfClass("Humanoid")
+		-- 1) הדרך הרגילה
+		if h then pcall(function() h.Health = 0 end) end
+		-- 2) מכריחים מצב מוות
+		if h then pcall(function() h:SetStateEnabled(Enum.HumanoidStateType.Dead, true) h:ChangeState(Enum.HumanoidStateType.Dead) end) end
+		-- 3) שבירת מפרקים - עובד גם כשהחיים נעולים (הדמות מתפרקת)
+		pcall(function() c:BreakJoints() end)
+		-- 4) אם עדיין לא מת: מוחקים את הראש, שזה הרג ודאי אצלך
+		task.delay(0.3, function()
+			local cc = plr.Character
+			local hh = cc and cc:FindFirstChildOfClass("Humanoid")
+			if hh and hh.Health > 0 then
+				local head = cc:FindFirstChild("Head")
+				if head then pcall(function() head:Destroy() end) end
+			end
+		end)
+	end
+	-- כפתור חד-פעמי: חוזר ל-OFF מיד
+	task.defer(function() if toggles["KILL_ME"] then toggles["KILL_ME"].set(false) end end)
+end)
+
 -- ===== God Scan: בודק את מערכות הנזק במשחק ומדווח בטרמינל =====
 function runGodScan()
 	if not term.Visible and toggles["TERMINAL"] then toggles["TERMINAL"].set(true) end
@@ -3810,7 +7073,7 @@ RunService.Heartbeat:Connect(function()
 		bg.CFrame = upright:Lerp(pitched, flyTilt)
 
 		-- ריחוף עדין באוויר כשעומדים במקום
-		bv.Velocity = moving and (mv.Unit * cfg.fly) or Vector3.new(0, math.sin(tick() * 2) * 2, 0)
+		bv.Velocity = moving and (mv.Unit * cfg.fly + Vector3.new(0, math.sin(tick() * 5) * 4, 0)) or Vector3.new(0, math.sin(tick() * 2) * 2, 0)
 
 		updateWings(tick(), moving)
 		if flyFx and flyFx.wind then flyFx.wind.Rate = moving and 70 or 0 end
@@ -3920,6 +7183,7 @@ do
 		if gameProcessed or eFlyDisabled then return end
 		if input.KeyCode ~= Enum.KeyCode.E then return end
 		if toggles["FREECAM"] and toggles["FREECAM"].get() then return end
+		if _G.omertlvAdminFlying and _G.omertlvAdminFlying() then return end -- בעמוד 3 המקש E הוא "למעלה"
 
 		local fly = toggles["FLY_1"]
 		if fly then fly.set(not fly.get()) end
@@ -4712,84 +7976,120 @@ do
 	refreshPages()
 end
 
--- ===== Page 2: an arrow that opens a second page built from PAGE2_SCRIPT (top of this script) =====
+-- ===== כפתור "Rank Finder" בעמוד הראשי =====
+do
+	local finder
+	btn("Rank Finder", "RANK_FINDER", function(on)
+		if on then
+			if _G.omertlvAdminHideRank then _G.omertlvAdminHideRank() end -- רק חלון Rank אחד פתוח
+			if not finder then
+				finder = RANK_FINDER_BUILD()
+				finder.closeButton.Activated:Connect(function() toggles["RANK_FINDER"].set(false) end)
+			end
+			finder.setVisible(true)
+		elseif finder then
+			finder.setVisible(false)
+		end
+	end)
+	BTNREG.obj["RANK_FINDER"].LayoutOrder = -102 -- ראשון ברשימה
+	alias.rank = "RANK_FINDER" -- גם מהטרמינל: rank on / off
+	refreshPages()
+end
+
+-- ===== Page 2: the arrow opens PAGE2_SCRIPT as its own floating window (reloads every time) =====
 do
 	local arrow = Instance.new("TextButton", main)
 	arrow.Size, arrow.Position = UDim2.new(0, 38, 0, 38), UDim2.new(1, -46, 0, 5)
 	arrow.Text, arrow.TextSize = "▶", 24
 	UI.skin(arrow)
 
+	-- אזור עמוד 2 בחלון הראשי: רק הודעה. ה-GUI עצמו נפתח כחלון נפרד מהצד
 	local page2 = Instance.new("Frame", main)
 	page2.Size, page2.Position = UDim2.new(0, 452, 0, 306), UDim2.new(0, 14, 0, 50)
 	page2.Visible = false
 	UI.skin(page2)
+	local note = Instance.new("TextLabel", page2)
+	note.Size, note.Position, note.BackgroundTransparency = UDim2.new(1, -24, 1, -24), UDim2.new(0, 12, 0, 12), 1
+	note.TextWrapped, note.TextSize = true, 16
+	UI.skin(note)
+	local function say(t) note.Text = t end
 
-	local holder = Instance.new("ScrollingFrame", page2)
-	holder.Size, holder.BackgroundTransparency, holder.BorderSizePixel = UDim2.new(1, 0, 1, 0), 1, 0
-	holder.ScrollBarThickness, holder.ScrollBarImageColor3 = 6, UI.black
-	holder.CanvasSize, holder.AutomaticCanvasSize = UDim2.new(0, 0, 0, 0), Enum.AutomaticSize.Y
-
-	local function info(text)
-		local l = Instance.new("TextLabel", holder)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1, -12, 0, 90), UDim2.new(0, 4, 0, 4), 1
-		l.Text, l.TextWrapped, l.TextSize = text, true, 14
-		UI.skin(l)
+	local spawned, conns = {}, {}
+	local function closeWindow()
+		for _, cn in ipairs(conns) do pcall(function() cn:Disconnect() end) end
+		conns = {}
+		for _, g in ipairs(spawned) do pcall(function() g:Destroy() end) end
+		spawned = {}
 	end
 
-	-- moves a GUI the pasted script made into the second page
-	local function absorb(obj)
-		if obj:IsA("ScreenGui") then
-			for _, child in ipairs(obj:GetChildren()) do
-				if child:IsA("GuiObject") then child.Parent = holder end
-			end
-			obj:Destroy()
-		elseif obj:IsA("GuiObject") then
-			obj.Parent = holder
-		end
-	end
-
-	local loaded = false
-	local function loadPage2()
-		if loaded then return end
-		loaded = true
+	local function openWindow()
+		closeWindow() -- כל כניסה פותחת מחדש חלון רענן
 		local src = PAGE2_SCRIPT
 		if type(src) ~= "string" or not src:match("%S") then
-			info("Page 2 is empty. Paste a full GUI script into PAGE2_SCRIPT at the top of this script.")
+			say("Page 2 is empty. Paste a full GUI script into PAGE2_SCRIPT at the top of this script.")
 			return
 		end
 		if not loadstring then
-			info("loadstring is off here. Page 2 needs an executor to run a pasted script.")
+			say("loadstring is off here. Page 2 needs an executor to run a pasted script.")
 			return
 		end
 		local fn, err = loadstring(src)
-		if not fn then info("Page 2 script error: " .. tostring(err)) return end
+		if not fn then say("Page 2 script error: " .. tostring(err)) return end
 
-		local pg = plr:WaitForChild("PlayerGui")
+		-- כל ScreenGui חדש שהסקריפט יוצר (ב-PlayerGui או ב-CoreGui) נשאר כחלון נפרד, ונסגר כשחוזרים לעמוד 1
+		local roots = {plr:WaitForChild("PlayerGui")}
+		pcall(function() table.insert(roots, game:GetService("CoreGui")) end)
 		local before = {}
-		for _, g in ipairs(pg:GetChildren()) do before[g] = true end
-		-- a GUI made later (after a WaitForChild / task.spawn in your script) is caught too, for 10s
-		local conn
-		conn = pg.ChildAdded:Connect(function(g)
-			if g:IsA("ScreenGui") then task.defer(absorb, g) end
-		end)
-		task.delay(10, function() if conn then conn:Disconnect() end end)
+		for _, root in ipairs(roots) do
+			for _, g in ipairs(root:GetChildren()) do before[g] = true end
+			table.insert(conns, root.ChildAdded:Connect(function(g)
+				if g:IsA("ScreenGui") then table.insert(spawned, g) end -- גם חלונות שנפתחים מאוחר יותר
+			end))
+		end
 
-		local env = setmetatable({PAGE = holder, page = holder, parent = holder}, {__index = getfenv and getfenv(0) or _G})
+		local env = setmetatable({PAGE = nil, page = nil, parent = nil}, {__index = getfenv and getfenv(0) or _G})
 		if setfenv then setfenv(fn, env) end
 		local ok, e = pcall(fn)
-		if not ok then info("Page 2 script error: " .. tostring(e)) end
+		if not ok then say("Page 2 script error: " .. tostring(e)) return end
 
-		-- a GUI made right away (most scripts): move it now
-		for _, g in ipairs(pg:GetChildren()) do
-			if not before[g] and g:IsA("ScreenGui") then absorb(g) end
+		for _, root in ipairs(roots) do
+			for _, g in ipairs(root:GetChildren()) do
+				if not before[g] and g:IsA("ScreenGui") then table.insert(spawned, g) end
+			end
 		end
+		say(#spawned > 0 and "Page 2 GUI is open in its own window.\nPress the arrow again for page 3." or "Page 2 script ran. If nothing opened, it may put its GUI somewhere else.")
 	end
 
-	local onPage2 = false
-	arrow.MouseButton1Click:Connect(function()
-		onPage2 = not onPage2
-		page2.Visible = onPage2
-		arrow.Text = onPage2 and "◀" or "▶"
-		if onPage2 then loadPage2() end
+	-- ===== עמוד 3: הפאנל omertlv admin =====
+	-- יציאה מהעמוד רק מקטינה אותו לכפתור העגול, כדי שמה שהדלקת שם ימשיך לעבוד. X בפאנל סוגר לגמרי
+	local function openAdmin()
+		if _G.omertlvAdminSetOpen then
+			_G.omertlvAdminSetOpen(true)
+		else
+			local ok, e = pcall(PAGE3_RUN)
+			if not ok then say("Page 3 script error: " .. tostring(e)) return end
+		end
+		say("omertlv admin is open in its own window.\nGo back to shrink it. X in the panel closes it.")
+	end
+	local function hideAdmin()
+		if _G.omertlvAdminSetOpen then _G.omertlvAdminSetOpen(false) end
+	end
+	table.insert(btnResets, function() -- RESET ALL מכבה גם את מה שדלוק בעמוד 3
+		if _G.omertlvAdminStopAll then _G.omertlvAdminStopAll() end
+	end)
+
+	local pageNum = 1
+	local function setPage(n)
+		if n == pageNum then return end
+		if pageNum == 2 then closeWindow() elseif pageNum == 3 then hideAdmin() end
+		pageNum = n
+		page2.Visible = n > 1
+		arrow.Text = n == 3 and "◀" or "▶"
+		if n == 2 then openWindow() elseif n == 3 then openAdmin() end
+	end
+	arrow.MouseButton1Click:Connect(function() setPage(pageNum % 3 + 1) end) -- 1 > 2 > 3 > 1
+	-- סגירת החלון הראשי (RightShift) סוגרת גם את חלון עמוד 2 ומקטינה את עמוד 3
+	main:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not main.Visible then setPage(1) end
 	end)
 end
