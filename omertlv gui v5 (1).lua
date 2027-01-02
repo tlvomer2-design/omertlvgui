@@ -1,4 +1,4 @@
-ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "DOZ_374727342737273", "dontthonkursomeone"}  -- מי מורשה להפעיל: שם משתמש בתוך גרשיים ופסיק אחריו
+ALLOWED = {"omertlv1", "lord_omertlv2", "lord_omertlv", "omerhahah3", "lord_omertlv3", "DOX_HGGDGG2372", "DOZ_374727342737273", "dontthinkursomeone",}  -- מי מורשה להפעיל: שם משתמש בתוך גרשיים ופסיק אחריו
 
 -- ===== Page 2 (arrow): paste a FULL GUI script here and it becomes the second page =====
 -- Paste the whole script between the brackets. You can also parent your GUI to the PAGE variable.
